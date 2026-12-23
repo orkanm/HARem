@@ -529,7 +529,7 @@ action:
                   {% endif %}
                 {% endfor %}
                 {{ ns.final | to_json }}
-              selected_entity: "{{ entities[start_idx % entities | length] }}"
+              selected_entity: "{{ entities[start_idx % entities | length] if entities | length > 0 else '' }}"
               domain: "{{ selected_entity.split('.')[0] }}"
               step: "{{ 10 if action == 'rotate_cw_hold' else -10 }}"
               grid: "{{ step | int | abs }}"
@@ -610,6 +610,16 @@ action:
                         data:
                           volume_level: "{{ new_pct | float / 100 }}"
                         continue_on_error: true
+
+            # NOT ADJUSTABLE (or empty room): clearing the overlay also releases LOCK on the remote
+            default:
+              - service: input_text.set_value
+                target: { entity_id: !input overlay }
+                data: { value: "Not Supported !" }
+              - delay: "00:00:01.5"
+              - service: input_text.set_value
+                target: { entity_id: !input overlay }
+                data: { value: "" }
 
           - delay: 0.05
           - delay: "00:00:05"
