@@ -2,6 +2,13 @@
 
 All notable changes to the HARem project will be documented in this file.
 
+## [0.8.1](https://github.com/orkanm/HARem/compare/v0.8.0...v0.8.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* make Take control work in ESPHome Device Builder ([644cba6](https://github.com/orkanm/HARem/commit/644cba6884f7fa9f7a3f22b217d2c8ee99dbda1a))
+
 ## [0.8.0](https://github.com/orkanm/HARem/compare/v0.7.1...v0.8.0) (2026-12-23)
 
 
