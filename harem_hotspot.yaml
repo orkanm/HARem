@@ -1,0 +1,34 @@
+# HARem - a random hotspot password for each remote, shown on its screen
+#
+# Shared by harem_public.yaml and harem_custom.yaml, which can't hold a password
+# because they are public.
+
+esphome:
+  on_boot:
+    # After saved values are restored (800), before Wi-Fi starts (250)
+    - priority: 300
+      then:
+        - lambda: |-
+            // Letters and digits that can't be mistaken for each other on the small screen
+            static const char CHARS[] = "abcdefghjkmnpqrstuvwxyz23456789";
+            const size_t count = sizeof(CHARS) - 1;
+            if (id(hotspot_seed) == 0) {
+              uint64_t seed = 0;
+              while (seed == 0) random_bytes(reinterpret_cast<uint8_t *>(&seed), sizeof(seed));
+              id(hotspot_seed) = seed;
+            }
+            char password[11] = {};
+            uint64_t rest = id(hotspot_seed);
+            for (int i = 0; i < 10; i++) {
+              password[i] = CHARS[rest % count];
+              rest /= count;
+            }
+            auto ap = id(wifi_component).get_ap();
+            ap.set_password(password);
+            id(wifi_component).set_ap(ap);
+
+globals:
+  - id: hotspot_seed
+    type: uint64_t
+    restore_value: yes
+    initial_value: '0'

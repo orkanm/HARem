@@ -9,9 +9,6 @@
 packages:
   base: !include harem_base.yaml
 
-dashboard_import:
-  package_import_url: github://orkanm/HARem/harem_public.yaml
-
 api:
   encryption:
     key: !secret harem_api_key

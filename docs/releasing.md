@@ -6,7 +6,7 @@
 
 1. Changes are merged into `main` with commit messages in the format below.
 2. Release Please opens a release pull request, or updates the one that is already open. It contains the next version and its changelog entry.
-3. Install the firmware from `main` on a remote and try it. Compile `harem_public.yaml` too if you changed it.
+3. Install the firmware from `main` on a remote and try it. Compile `harem_public.yaml` too if you changed it or `harem_hotspot.yaml`.
 4. Merge the release pull request. This creates the tag and the GitHub release, then builds the public firmware. A few minutes later the `.factory.bin` file is on the release and the [install page](https://orkanm.github.io/HARem/) offers the new version. Remotes installed from that page show the update in Home Assistant.
 
 If the firmware build fails after step 4, open the failed run under **Actions** and choose **Re-run failed jobs**. Don't choose **Re-run all jobs**: the release already exists by then, so the publishing jobs are skipped.
@@ -41,6 +41,7 @@ GitHub doesn't run the build check on the release pull request itself, because a
 - `release-please-config.json`: settings.
 - `.release-please-manifest.json`: the last released version. Release Please updates it.
 - `harem_base.yaml`: the `x-release-please-*` comments mark the version numbers it updates, so keep them.
-- `harem_public.yaml`: the only firmware that is published. Never put a password, key or Wi-Fi name in it or in `harem_base.yaml`.
+- `harem_public.yaml`: the only firmware that is published. Never put a password, key or Wi-Fi name in it or in the files it includes.
+- `harem_custom.yaml`: loaded from `main` by everyone who chose **Take control** in ESPHome Device Builder, so changes on `main` reach them without a release. Don't rename it.
 - `web/index.html` and `.github/scripts/build_site.sh`: the install page and the script that adds the firmware to it.
 - `.github/workflows/build_and_release.yml`: runs Release Please, builds the firmware and publishes the install page.
