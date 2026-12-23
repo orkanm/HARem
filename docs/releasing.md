@@ -9,7 +9,9 @@
 3. Install the firmware from `main` on a remote and try it. Compile `harem_public.yaml` too if you changed it.
 4. Merge the release pull request. This creates the tag and the GitHub release, then builds the public firmware. A few minutes later the `.factory.bin` file is on the release and the [install page](https://orkanm.github.io/HARem/) offers the new version. Remotes installed from that page show the update in Home Assistant.
 
-If the firmware build fails after step 4, open the failed run under **Actions** and choose **Re-run failed jobs**.
+If the firmware build fails after step 4, open the failed run under **Actions** and choose **Re-run failed jobs**. Don't choose **Re-run all jobs**: the release already exists by then, so the publishing jobs are skipped.
+
+To publish the install page again for an existing release, open **Actions > Build and Release Firmware**, choose **Run workflow** and enter its tag, such as `v0.8.0`. This doesn't change the release itself.
 
 ## Commit messages
 
@@ -28,7 +30,7 @@ To edit a changelog entry, change it in the release pull request just before mer
 
 ## One-time GitHub settings
 
-**Install page:** under **Settings > Pages**, set **Source** to **GitHub Actions**. Without it, the **Publish Install Page** job fails. Change the setting, then re-run that job.
+**Install page:** under **Settings > Pages**, set **Source** to **GitHub Actions**. Without it, the **Publish Install Page** job fails. Change the setting, then publish the page again as described above.
 
 **Release pull request:** under **Settings > Actions > General > Workflow permissions**, turn on **Allow GitHub Actions to create and approve pull requests**. Without it, Release Please can't open the release pull request.
 
