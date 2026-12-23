@@ -5,6 +5,8 @@ It requires **no maintenance**—if you add a device to a Room in Home Assistant
 
 You need two things in Home Assistant: a set of helpers, and an automation made from the HARem Blueprint.
 
+First allow the remote to control Home Assistant: go to **Settings > Devices & Services > ESPHome**, choose **Configure** for HARem, and turn on **Allow the device to perform Home Assistant actions**. The knob does nothing until this is on.
+
 ---
 
 ## 1. Create Helpers
@@ -44,7 +46,7 @@ Create these in **Settings > Devices & Services > Helpers**:
 
 All menu logic, dimming control, and screen updates are handled by the Blueprint. Do not try to write this automation manually.
 
-1. Copy the content of [harem_remote.yaml](../blueprints/harem_remote.yaml) into a file in your Home Assistant `/config/blueprints/automation/` folder.
+1. **[Import the blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Forkanm%2FHARem%2Fblob%2Fmain%2Fblueprints%2Fharem_remote.yaml)**. If the link doesn't work for you, copy the content of [harem_remote.yaml](../blueprints/harem_remote.yaml) into a file in your Home Assistant `/config/blueprints/automation/` folder.
 2. Go to **Settings > Automations & Scenes > Blueprints** and find "HARem: Universal ESPHome Remote Controller".
 3. Click **Create Automation**.
 4. Select the helpers you created in step 1. Select the **Menu Total** and **Guest Mode** helpers too, or the scrollbar size and Guest Mode won't work.

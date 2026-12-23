@@ -28,16 +28,16 @@ Unlike traditional smart remotes that require manual configuration of every butt
 ## 🚀 Quick Start
 
 1. **Hardware**: ESP32-C3 SuperMini + 1.3" SH1106 OLED + EC11 Rotary Encoder.
-2. **Firmware**: 
-    * **Option A (Recommended)**: Download the latest **`.factory.bin`** from [Releases](https://github.com/orkanm/HARem/releases) and flash it to **offset 0x0**.
-    * **Option B**: Compile locally using `esphome run remote_controller.yaml` (see the [installation guide](docs/installation.md)).
-3. **Home Assistant**: 
-    * The device will appear as "HARem" in your dashboard.
-    * **IMPORTANT**: If you used the GitHub Release binary, you will be asked for an **Encryption Key**:
-        > `7knRB3/EL4Fq8Foul7Yhv+pcABzyLXHSQxa9bTzzQqg=`
-    * > [!WARNING]
-      > This key is **publicly known**. For security, you should change it in your own configuration and perform an [OTA update](https://esphome.io/components/ota.html) as soon as possible.
+2. **Firmware**:
+    * **Option A (Recommended)**: Open the **[install page](https://orkanm.github.io/HARem/)** on a computer, connect the remote by USB and click **Install**. You enter your own Wi-Fi there, and nothing has to be compiled.
+    * **Option B**: Compile your own build with `esphome run remote_controller.yaml` (see the [installation guide](docs/installation.md)). It can hold up to three Wi-Fi networks and your own passwords.
+3. **Home Assistant**:
+    * Add the discovered "HARem" device. With Option A, Home Assistant creates its encryption key by itself.
+    * Turn on **Allow the device to perform Home Assistant actions** for it, or the knob does nothing.
     * Follow the [Setup Guide](docs/generic_menu_setup.md) to create the required Helpers and import the logic Blueprint.
+
+> [!WARNING]
+> Firmware downloaded from release **v0.7.1 or older** has an encryption key and passwords that are publicly known. If your remote runs one of those files, remove it from Home Assistant and install it again from the install page.
 
 **Updating?** Install the new firmware **and** replace the Blueprint in Home Assistant; the two work together. See [Updating](docs/installation.md#updating).
 
