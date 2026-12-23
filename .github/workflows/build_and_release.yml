@@ -5,6 +5,14 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  # Publishes the install page again for a release that already exists, for example
+  # when Pages was off at release time
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to put on the install page, such as v0.8.0"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -42,6 +50,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -66,7 +76,7 @@ jobs:
 
       - name: Build Firmware
         env:
-          TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+          TAG_NAME: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
           CONFIG: ${{ matrix.config }}.yaml
         run: |
           if [[ -n "${TAG_NAME}" ]]; then
@@ -119,7 +129,7 @@ jobs:
   pages:
     name: Publish Install Page
     needs: [release-please, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.release-please.outputs.release_created == 'true' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && (github.event_name == 'workflow_dispatch' || needs.release-please.outputs.release_created == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -129,10 +139,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     env:
-      TAG_NAME: ${{ needs.release-please.outputs.tag_name }}
+      TAG_NAME: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
       - name: Download Firmware Artifact
         uses: actions/download-artifact@v8
