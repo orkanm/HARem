@@ -222,6 +222,18 @@ action:
           - variables:
               ov_entity: !input overlay
               current_ov: "{{ states(ov_entity) }}"
+              # Unlock prompt ("Unlock <name>?"): only a deliberate second click may confirm it.
+              is_unlock_prompt: "{{ path not in ['ROOT', ''] and current_ov.startswith('Unlock ') and current_ov.endswith('?') }}"
+              click_time: "{{ as_timestamp(trigger.event.time_fired) }}"
+              prompt_age: "{{ click_time - as_timestamp(states[ov_entity].last_changed, 0) }}"
+              # The previous remote event showed the prompt, so it must be recent as well. Unlike
+              # last_changed, last_triggered survives a restart, which exposes a restored prompt.
+              last_event_age: "{{ click_time - as_timestamp(this.attributes.last_triggered, 0) }}"
+              menu_moved: >-
+                {{ states[path_entity].last_changed > states[ov_entity].last_changed
+                   or states[idx_entity].last_changed > states[ov_entity].last_changed }}
+              unlock_confirmed: >-
+                {{ is_unlock_prompt and 0.7 <= prompt_age <= 5 and last_event_age <= 6 and not menu_moved }}
 
           - choose:
               # 1. CONFIRM BULK TURN ON (when prompt active on ROOT)
@@ -316,14 +328,22 @@ action:
                     target: {entity_id: !input overlay}
                     data: {value: ""}
 
-              # 3. DISMISS ACTIVE FEEDBACK OVERLAY (If any non-prompt overlay is currently active)
-              - conditions: "{{ current_ov != '' and current_ov != ' ' }}"
+              # 3. DOUBLE CLICK / BOUNCE ON THE UNLOCK PROMPT: keep the prompt and its 5s timeout
+              - conditions: "{{ is_unlock_prompt and prompt_age < 0.7 }}"
+                sequence:
+                  - delay: {seconds: "{{ 5 - ([prompt_age, 0] | max) }}"}
+                  - service: input_text.set_value
+                    target: {entity_id: !input overlay}
+                    data: {value: ""}
+
+              # 4. DISMISS ACTIVE FEEDBACK OVERLAY (If any non-prompt overlay is currently active)
+              - conditions: "{{ current_ov != '' and current_ov != ' ' and not unlock_confirmed }}"
                 sequence:
                   - service: input_text.set_value
                     target: {entity_id: !input overlay}
                     data: {value: ""}
 
-            # 4. NORMAL CLICK (No overlay active)
+            # 5. NORMAL CLICK (No overlay active) or CONFIRMED UNLOCK
             default:
               - if: "{{ path == 'ROOT' or path == '' }}"
                 then:
@@ -416,49 +436,70 @@ action:
                          {% elif current_state == 'on' %} Turning Off...
                          {% elif current_state == 'off' %} Turning On...
                          {% else %} Activating... {% endif %}
+                      unlock_prompt: "Unlock {{ (state_attr(selected_entity, 'friendly_name') or selected_entity.split('.')[1])[:80] }}?"
 
-                  # 1. Show Feedback Logic (Overlay)
-                  - service: input_text.set_value
-                    target: {entity_id: !input overlay}
-                    data: {value: "{{ new_message }}"}
-
-                  # 2. Perform Action
                   - choose:
-                      - conditions: "{{ special_service != '' }}"
+                      # Confirmed, but not (or no longer) the lock the prompt was for: just close it
+                      - conditions: "{{ unlock_confirmed and (special_service != 'lock.unlock' or unlock_prompt != current_ov) }}"
                         sequence:
-                          - service: "{{ special_service }}"
-                            target: {entity_id: "{{ selected_entity }}"}
-                            continue_on_error: true
-                      - conditions: "{{ current_state == 'on' or current_state == 'playing' }}"
-                        sequence:
-                          - service: homeassistant.turn_off
-                            target: {entity_id: "{{ selected_entity }}"}
-                            continue_on_error: true
-                    default:
-                      - service: homeassistant.turn_on
-                        target: {entity_id: "{{ selected_entity }}"}
-                        continue_on_error: true
-
-                  # 3. Wait for State Change (skipped for instant entities)
-                  - if: "{{ not is_instant }}"
-                    then:
-                      - wait_template: >-
-                          {{ states(selected_entity) in expected_states if expected_states | length > 0
-                             else states(selected_entity) != current_state }}
-                        timeout: {seconds: "{{ wait_seconds }}"}
-                      - if: "{{ not wait.completed }}"
-                        then:
                           - service: input_text.set_value
                             target: {entity_id: !input overlay}
-                            data: {value: "Failed!"}
-                          - delay: "00:00:02"
-                    else:
-                      - delay: "00:00:01"
+                            data: {value: ""}
 
-                  # 4. Clear Overlay
-                  - service: input_text.set_value
-                    target: {entity_id: !input overlay}
-                    data: {value: ""}
+                      # Unlocking needs a second click while the prompt is showing
+                      - conditions: "{{ special_service == 'lock.unlock' and not unlock_confirmed }}"
+                        sequence:
+                          - service: input_text.set_value
+                            target: {entity_id: !input overlay}
+                            data: {value: "{{ unlock_prompt }}"}
+                          - delay: "00:00:05"
+                          - service: input_text.set_value
+                            target: {entity_id: !input overlay}
+                            data: {value: ""}
+
+                    default:
+                        # 1. Show Feedback Logic (Overlay)
+                        - service: input_text.set_value
+                          target: {entity_id: !input overlay}
+                          data: {value: "{{ new_message }}"}
+
+                        # 2. Perform Action
+                        - choose:
+                            - conditions: "{{ special_service != '' }}"
+                              sequence:
+                                - service: "{{ special_service }}"
+                                  target: {entity_id: "{{ selected_entity }}"}
+                                  continue_on_error: true
+                            - conditions: "{{ current_state == 'on' or current_state == 'playing' }}"
+                              sequence:
+                                - service: homeassistant.turn_off
+                                  target: {entity_id: "{{ selected_entity }}"}
+                                  continue_on_error: true
+                          default:
+                            - service: homeassistant.turn_on
+                              target: {entity_id: "{{ selected_entity }}"}
+                              continue_on_error: true
+
+                        # 3. Wait for State Change (skipped for instant entities)
+                        - if: "{{ not is_instant }}"
+                          then:
+                            - wait_template: >-
+                                {{ states(selected_entity) in expected_states if expected_states | length > 0
+                                   else states(selected_entity) != current_state }}
+                              timeout: {seconds: "{{ wait_seconds }}"}
+                            - if: "{{ not wait.completed }}"
+                              then:
+                                - service: input_text.set_value
+                                  target: {entity_id: !input overlay}
+                                  data: {value: "Failed!"}
+                                - delay: "00:00:02"
+                          else:
+                            - delay: "00:00:01"
+
+                        # 4. Clear Overlay
+                        - service: input_text.set_value
+                          target: {entity_id: !input overlay}
+                          data: {value: ""}
 
       # ROTATE HOLD ON ROOM -> Ask Confirmation for Bulk Room Power Control
       - conditions: "{{ (action == 'rotate_cw_hold' or action == 'rotate_ccw_hold') and (path == 'ROOT' or path == '') }}"

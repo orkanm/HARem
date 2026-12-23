@@ -1392,7 +1392,20 @@ display:
          
          if (!is_stale_feedback) {
              it.fill(id(my_color_black));
-             if (text.find("MAX") != std::string::npos || text.find("MIN") != std::string::npos) {
+             if (text.rfind("Unlock ", 0) == 0 && text.back() == '?') {
+                // Unlock prompt "Unlock <name>?": question on top, lock name below, cut to fit
+                std::string name = text.substr(7, text.size() - 8);
+                int x1, y1, w, h;
+                while (!name.empty()) {
+                    it.get_text_bounds(0, 0, name.c_str(), id(font_small), TextAlign::TOP_LEFT, &x1, &y1, &w, &h);
+                    if (w <= 126) break;
+                    while (!name.empty() && (name.back() & 0xC0) == 0x80) name.pop_back(); // whole UTF-8 characters
+                    if (!name.empty()) name.pop_back();
+                }
+                it.print(64, 4, id(font_medium), TextAlign::TOP_CENTER, "Unlock?");
+                it.print(64, 29, id(font_small), TextAlign::TOP_CENTER, name.c_str());
+                it.print(64, 63, id(font_small), TextAlign::BOTTOM_CENTER, "Click to confirm");
+             } else if (text.find("MAX") != std::string::npos || text.find("MIN") != std::string::npos) {
                 it.print(64, 25, id(font_medium), TextAlign::TOP_CENTER, text.c_str());
              } else {
                 it.print(64, 25, id(font_header), TextAlign::TOP_CENTER, text.c_str());
