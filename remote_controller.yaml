@@ -7,7 +7,7 @@ substitutions:
   version_major: "0"
   version_minor: "7"
   version_patch: "2"
-  version_prerelease: "-DEMO-MODE" # Set to "" for official releases, or "-rc.1", "-beta", etc.
+  version_prerelease: "" # Empty for official releases, or "-rc.1", "-beta", etc.
   fw_version: "v${version_major}.${version_minor}.${version_patch}${version_prerelease}"
 
 dashboard_import:
