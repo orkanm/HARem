@@ -103,6 +103,10 @@ ota:
             id(ota_progress) = 100;
             id(my_display).update();
         - delay: 1s
+    # Failed or dropped partway: unblock the input and let the remote sleep again
+    on_error:
+      then:
+        - script.execute: recover_from_failed_ota
     password: !secret harem_ota_password
 
 wifi:
@@ -1630,6 +1634,29 @@ script:
       - lambda: 'id(local_overlay_msg) = "Not Supported !"; id(my_display).update();'
       - delay: 1.5s
       - lambda: 'id(local_overlay_msg) = ""; id(my_display).update();'
+
+  - id: recover_from_failed_ota
+    mode: restart
+    then:
+      # Errors before the update really started (e.g. wrong password) change nothing
+      - if:
+          condition:
+            lambda: 'return id(ota_active);'
+          then:
+            - lambda: |-
+                id(ota_active) = false;
+                id(ota_progress) = 0;
+                // Close menus so the message is visible
+                id(settings_mode) = false;
+                id(edit_mode) = false;
+                id(reset_pin_flow)->execute();
+                id(local_overlay_msg) = "Update failed";
+                id(my_display).update();
+            - script.execute: idle_timer
+            - delay: 3s
+            - lambda: |-
+                if (id(local_overlay_msg) == "Update failed") id(local_overlay_msg) = "";
+                id(my_display).update();
 
   - id: handle_settings_hold
     then:
