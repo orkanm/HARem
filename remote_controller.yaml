@@ -80,7 +80,7 @@ api:
           // overlay/line_5 state left in HA from before sleep
           if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED && !id(boot_clear_done)) {
             id(boot_clear_done) = true;
-            id(send_refresh_event)->execute();
+            id(send_wake_event)->execute();
           }
 
 ota:
@@ -394,7 +394,7 @@ binary_sensor:
           // If we were asleep (screen off), wake up but ignore the click
           if (!id(is_awake)) {
               id(idle_timer)->execute(); // Turn on screen, set is_awake=true
-              id(send_refresh_event)->execute();
+              id(send_wake_event)->execute();
               return;
           }
           
@@ -1598,6 +1598,27 @@ script:
           event: esphome.remote_action
           data:
             action: refresh
+
+  # Like refresh, but HA recomputes the item status instead of keeping the last one
+  - id: send_wake_event
+    mode: restart
+    then:
+      - script.execute: idle_timer
+      - homeassistant.service:
+          service: input_text.set_value
+          data:
+            entity_id: input_text.harem_overlay
+            value: ""
+      - homeassistant.service:
+          service: input_text.set_value
+          data:
+            entity_id: input_text.harem_line_5
+            value: ""
+      - delay: 200ms
+      - homeassistant.event:
+          event: esphome.remote_action
+          data:
+            action: wake
 
   - id: show_local_warning
     mode: restart
