@@ -111,6 +111,7 @@ Explore the design files directly in your browser:
 * **[Project Walkthrough](docs/walkthrough.md)**: Architecture, controls, settings, and troubleshooting.
 * **[Home Assistant Setup Guide](docs/generic_menu_setup.md)**: How to configure the Home Assistant side.
 * **[Environment Installation & Setup Guide](docs/installation.md)**: Guide for setting up your local Python environment and secrets, and for updating.
+* **[Releasing](docs/releasing.md)**: How versions, the changelog and firmware releases are made.
 * **[Roadmap](TODO.md)**: Planned improvements and future features.
 
 ---
