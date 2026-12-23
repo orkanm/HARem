@@ -640,6 +640,7 @@ binary_sensor:
                    }
                    id(my_display).update();
                 } else {
+                   id(control_mode) = false; // Back always leaves LOCK
                    id(send_back_event)->execute();
                 }
              }
@@ -1613,6 +1614,7 @@ script:
           id(settings_mode) = !id(settings_mode);
           ESP_LOGD("main", "Auto-Settings Hold: settings_mode is now %s", id(settings_mode) ? "ON" : "OFF");
           id(edit_mode) = false;
+          id(control_mode) = false;
           id(reset_pin_flow)->execute();
           id(settings_index) = 0;
           id(my_display).turn_on();
