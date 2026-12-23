@@ -390,7 +390,11 @@ binary_sensor:
     on_release:
       - script.stop: handle_settings_hold
       - lambda: |-
-          if (id(wifi_component).is_ap_active() || id(ota_active)) return;
+          if (id(ota_active)) return; // Idle timer stays stopped during OTA
+          if (id(wifi_component).is_ap_active()) {
+              id(idle_timer)->execute(); // on_press stopped it; keep sleep working
+              return;
+          }
           // If we were asleep (screen off), wake up but ignore the click
           if (!id(is_awake)) {
               id(idle_timer)->execute(); // Turn on screen, set is_awake=true
@@ -695,7 +699,7 @@ sensor:
       mode: INPUT_PULLUP
     resolution: 1
     on_clockwise:
-      - script.execute: idle_timer
+      - lambda: 'if (!id(ota_active)) id(idle_timer)->execute();'
       - lambda: |-
           if (id(wifi_component).is_ap_active() || id(ota_active)) return;
           if (id(demo_mode) && !id(settings_mode)) {
@@ -818,7 +822,7 @@ sensor:
                         action: next
 
     on_anticlockwise:
-      - script.execute: idle_timer
+      - lambda: 'if (!id(ota_active)) id(idle_timer)->execute();'
       - lambda: |-
           if (id(wifi_component).is_ap_active() || id(ota_active)) return;
           if (id(demo_mode) && !id(settings_mode)) {
