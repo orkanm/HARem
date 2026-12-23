@@ -340,6 +340,17 @@ globals:
   - id: temp_new_pin
     type: int
     initial_value: '0'
+  # Wrong PIN attempts. Restored from flash so deep sleep can't clear a lockout.
+  # 5 or more = locked out (see the interval below).
+  - id: pin_fail_count
+    type: int
+    restore_value: yes
+    initial_value: '0'
+  # Not restored on purpose: after a reboot a pending lockout starts over from 0.
+  - id: pin_lock_start
+    type: uint32_t
+    restore_value: no
+    initial_value: '0'
   - id: left_hand_mode
     type: bool
     restore_value: yes
@@ -430,16 +441,21 @@ binary_sensor:
 
                // PIN MODE CLICK (Guest Unlock & PIN Change)
                if (id(guest_pin_mode)) {
+                  // Too many wrong attempts: ignore clicks until the lockout ends
+                  if (id(pin_fail_count) >= 5 && id(pin_change_stage) <= 1) {
+                      id(my_display).update();
+                      return;
+                  }
+
                   // MODE A: Unlock Guest Mode
                   if (!id(pin_change_stage)) {
                       if (id(input_pin) == id(stored_pin)) {
                           id(send_toggle_guest_event)->execute();
-                          id(guest_pin_mode) = false;
-                          id(pin_error_state) = false;
+                          id(pin_fail_count) = 0;
+                          id(reset_pin_flow)->execute();
                           id(settings_mode) = false;
                       } else {
-                          id(pin_error_state) = true;
-                          id(input_pin) = 0;
+                          id(register_wrong_pin)->execute();
                       }
                       id(my_display).update();
                       return;
@@ -449,11 +465,11 @@ binary_sensor:
                   if (id(pin_change_stage) == 1) { // Verify Old
                       if (id(input_pin) == id(stored_pin)) {
                           id(pin_change_stage) = 2; // Success -> Go to New
+                          id(pin_fail_count) = 0;
                           id(input_pin) = 0;
                           id(pin_error_state) = false;
                       } else {
-                          id(pin_error_state) = true;
-                          id(input_pin) = 0;
+                          id(register_wrong_pin)->execute();
                       }
                   } else if (id(pin_change_stage) == 2) { // Set New
                       id(temp_new_pin) = id(input_pin); // STORE TEMP
@@ -484,10 +500,9 @@ binary_sensor:
                   id(my_display).update();
                   id(rescan_wifi)->execute();
                } else if (id(settings_index) == 6) { // Change PIN
+                  id(reset_pin_flow)->execute();
                   id(guest_pin_mode) = true;
                   id(pin_change_stage) = 1; // Start Verify Flow
-                  id(input_pin) = 0;
-                  id(pin_error_state) = false;
                   id(my_display).update();
                } else if (id(settings_index) == 5) { // Left Hand Mode toggle
                   id(left_hand_mode) = !id(left_hand_mode);
@@ -495,9 +510,8 @@ binary_sensor:
                } else if (id(settings_index) == 4) { // Guest Mode toggle
                  if (id(guest_mode_state).state) {
                     // IF ON: Require PIN to turn OFF
+                    id(reset_pin_flow)->execute(); // Stage 0 = unlock
                     id(guest_pin_mode) = true;
-                    id(input_pin) = 0;
-                    id(pin_error_state) = false;
                     id(my_display).update();
                  } else {
                     // IF OFF: Toggle freely
@@ -608,7 +622,7 @@ binary_sensor:
             // BACK ACTION
             if (id(settings_mode)) {
                if (id(guest_pin_mode)) {
-                   id(guest_pin_mode) = false; // Cancel PIN
+                   id(reset_pin_flow)->execute(); // Cancel PIN
                    id(my_display).update();
                } else {
                    ESP_LOGD("main", "Exiting Settings via 1s hold");
@@ -1086,7 +1100,7 @@ display:
       if (id(wifi_component).is_ap_active()) {
         id(settings_mode) = false;
         id(edit_mode) = false;
-        id(guest_pin_mode) = false;
+        id(reset_pin_flow)->execute();
         id(control_mode) = false;
         it.fill(id(my_color_black));
         it.print(64, 0, id(font_header), id(my_color_white), TextAlign::TOP_CENTER, "WIFI FAILED!");
@@ -1104,6 +1118,16 @@ display:
           it.fill(id(my_color_black));
           it.rectangle(10, 10, 108, 44, id(my_color_white));
           it.filled_rectangle(10, 10, 108, 14, id(my_color_white));
+
+          // Lockout only guards the stored PIN (unlock and verify-old)
+          if (id(pin_fail_count) >= 5 && id(pin_change_stage) <= 1) {
+              uint32_t elapsed_s = (millis() - id(pin_lock_start)) / 1000;
+              int remaining_s = (elapsed_s < 60) ? (int)(60 - elapsed_s) : 0;
+              it.print(64, 11, id(font_small), id(my_color_black), TextAlign::TOP_CENTER, "TOO MANY TRIES");
+              it.printf(64, 35, id(font_medium), TextAlign::CENTER, "WAIT %ds", remaining_s);
+              it.print(64, 63, id(font_small), TextAlign::BOTTOM_CENTER, "PIN locked");
+              return;
+          }
           
           if (id(pin_change_stage) == 1) {
               it.print(64, 11, id(font_small), id(my_color_black), TextAlign::TOP_CENTER, "VERIFY OLD PIN");
@@ -1471,7 +1495,8 @@ script:
           } else {
             return id(standby_duration_v2) * 1000;
           }
-      - lambda: 'id(my_display).turn_off(); id(is_awake) = false;'
+      # Leaving the PIN screen unattended also cancels it
+      - lambda: 'id(my_display).turn_off(); id(is_awake) = false; id(reset_pin_flow)->execute();'
       - delay: !lambda |-
           // Wait for sleep timeout before deep sleep logic
           return id(sleep_timeout_v2) * 1000;
@@ -1588,6 +1613,7 @@ script:
           id(settings_mode) = !id(settings_mode);
           ESP_LOGD("main", "Auto-Settings Hold: settings_mode is now %s", id(settings_mode) ? "ON" : "OFF");
           id(edit_mode) = false;
+          id(reset_pin_flow)->execute();
           id(settings_index) = 0;
           id(my_display).turn_on();
           id(is_awake) = true;
@@ -1597,10 +1623,46 @@ script:
     then:
       - delay: 1.5s
       - lambda: |-
-          id(guest_pin_mode) = false;
-          id(pin_change_stage) = 0;
+          // Already left the PIN screen another way: nothing to close
+          if (id(pin_change_stage) != 4) return;
+          id(reset_pin_flow)->execute();
           id(settings_mode) = false;
           id(my_display).update();
+
+  # Single exit point for the PIN screen: no half-finished flow may survive it
+  - id: reset_pin_flow
+    mode: restart
+    then:
+      - lambda: |-
+          id(guest_pin_mode) = false;
+          id(pin_change_stage) = 0;
+          id(input_pin) = 0;
+          id(temp_new_pin) = 0;
+          id(pin_error_state) = false;
+
+  - id: register_wrong_pin
+    mode: restart
+    then:
+      - lambda: |-
+          id(pin_error_state) = true;
+          id(input_pin) = 0;
+          id(pin_fail_count)++;
+          if (id(pin_fail_count) >= 5) {
+            id(pin_lock_start) = millis();
+            ESP_LOGW("main", "Too many wrong PIN attempts, locked for 60s");
+          }
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          // End the lockout after 60s awake. Leave one attempt: another wrong PIN
+          // locks again, and a correct PIN clears the count.
+          if (id(pin_fail_count) >= 5 && millis() - id(pin_lock_start) >= 60000) {
+            id(pin_fail_count) = 4;
+            id(pin_error_state) = false;
+            id(input_pin) = 0;
+          }
 
 switch:
   - platform: gpio
