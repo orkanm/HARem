@@ -112,58 +112,62 @@ action:
         {% else %}
           {{ bulk_ents_raw }}
         {% endif %}
-      list_size: >
-        {% set gm = guest_switch_entity %}
-        {% set is_guest = is_state(gm, 'on') if gm != 'none' else false %}
-        {% if path == 'ROOT' or path == '' %}
-          {% if is_guest %}
-             {% set ns = namespace(areas=[]) %}
-             {% for ent in guest_ents %}
-               {% set a = area_id(ent) %}
-               {% if a != none and a not in ns.areas %}
-                 {% set ns.areas = ns.areas + [a] %}
-               {% endif %}
-             {% endfor %}
-             {{ ns.areas | length }}
-          {% else %}
-             {{ areas() | length }}
-          {% endif %}
+      gm: "{{ guest_switch_entity }}"
+      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
+      # The two lists below are defined once and reused through YAML anchors (&name / *name).
+      # Keep anchors on the value where it is first used: Home Assistant rejects a blueprint
+      # with an extra top-level key for them.
+      # Rooms, as shown in ROOT
+      rooms: &room_list >
+        {% if is_guest %}
+           {% set ns = namespace(areas=[]) %}
+           {% for ent in guest_ents %}
+             {% set a = area_id(ent) %}
+             {% if a != none and a not in ns.areas %}
+               {% set ns.areas = ns.areas + [a] %}
+             {% endif %}
+           {% endfor %}
+           {{ ns.areas | sort | to_json }}
         {% else %}
-          {% set raw_entities = area_entities(path) | reject('is_hidden_entity') | list %}
-          {% set p1 = raw_entities | select('match', '^(light|media_player|cover|fan|lock)[.]') | sort | list %}
-          {% set p2 = raw_entities | select('match', '^switch[.]') | sort | list %}
-          {% set p3 = raw_entities | select('match', '^(button|input_boolean|scene|script)[.]') | sort | list %}
-          {% set base = p1 + p2 + p3 %}
-          {% if is_guest %}
-            {% set base = base | select('in', guest_ents) | list %}
-          {% endif %}
-          {% set ns = namespace(final=[], names=[]) %}
-          {% for ent in base %}
-            {% set name = state_attr(ent, 'friendly_name') or ent.split('.')[1] %}
-            {% if name not in ns.names %}
-              {% set dev = device_id(ent) %}
-              {% set keep = namespace(ok=true) %}
-              {% if dev != none %}
-                {% set ent_dom = ent.split('.')[0] %}
-                {% for prev in ns.final %}
-                  {% if device_id(prev) == dev %}
-                    {% set prev_dom = prev.split('.')[0] %}
-                    {% set ent_pri = 1 if ent_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if ent_dom == 'switch' else 3) %}
-                    {% set prev_pri = 1 if prev_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if prev_dom in ['switch'] else 3) %}
-                    {% if prev_pri < ent_pri %}
-                      {% set keep.ok = false %}
-                    {% endif %}
-                  {% endif %}
-                {% endfor %}
-              {% endif %}
-              {% if keep.ok %}
-                {% set ns.final = ns.final + [ent] %}
-                {% set ns.names = ns.names + [name] %}
-              {% endif %}
-            {% endif %}
-          {% endfor %}
-          {{ ns.final | length }}
+           {{ areas() | sort | to_json }}
         {% endif %}
+      # Devices in the current room: sorted by type, one per name, best entity per device
+      entities: &entity_list >
+        {% set raw_entities = area_entities(path) | reject('is_hidden_entity') | list %}
+        {% set p1 = raw_entities | select('match', '^(light|media_player|cover|fan|lock)[.]') | sort | list %}
+        {% set p2 = raw_entities | select('match', '^switch[.]') | sort | list %}
+        {% set p3 = raw_entities | select('match', '^(button|input_boolean|scene|script)[.]') | sort | list %}
+        {% set base = p1 + p2 + p3 %}
+        {% if is_guest %}
+          {% set base = base | select('in', guest_ents) | list %}
+        {% endif %}
+        {% set ns = namespace(final=[], names=[]) %}
+        {% for ent in base %}
+          {% set name = state_attr(ent, 'friendly_name') or ent.split('.')[1] %}
+          {% if name not in ns.names %}
+            {% set dev = device_id(ent) %}
+            {% set keep = namespace(ok=true) %}
+            {% if dev != none %}
+              {% set ent_dom = ent.split('.')[0] %}
+              {% for prev in ns.final %}
+                {% if device_id(prev) == dev %}
+                  {% set prev_dom = prev.split('.')[0] %}
+                  {% set ent_pri = 1 if ent_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if ent_dom == 'switch' else 3) %}
+                  {% set prev_pri = 1 if prev_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if prev_dom in ['switch'] else 3) %}
+                  {% if prev_pri < ent_pri %}
+                    {% set keep.ok = false %}
+                  {% endif %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if keep.ok %}
+              {% set ns.final = ns.final + [ent] %}
+              {% set ns.names = ns.names + [name] %}
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.final | to_json }}
+      list_size: "{{ (rooms if path == 'ROOT' or path == '' else entities) | length }}"
 
   - choose:
       # ROTATE -> Change Index
@@ -240,22 +244,7 @@ action:
               - conditions: "{{ (path == 'ROOT' or path == '') and current_ov == 'Turn ON Room?' }}"
                 sequence:
                   - variables:
-                      gm: "{{ guest_switch_entity }}"
-                      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-                      areas_list: >
-                        {% if is_guest %}
-                           {% set ns = namespace(areas=[]) %}
-                           {% for ent in guest_ents %}
-                             {% set a = area_id(ent) %}
-                             {% if a != none and a not in ns.areas %}
-                               {% set ns.areas = ns.areas + [a] %}
-                             {% endif %}
-                           {% endfor %}
-                           {{ ns.areas | sort | to_json }}
-                        {% else %}
-                           {{ areas() | sort | to_json }}
-                        {% endif %}
-                      selected_area: "{{ areas_list[idx % areas_list | length] if (areas_list is defined and areas_list | length > 0) else '' }}"
+                      selected_area: "{{ rooms[idx % rooms | length] if (rooms | length > 0) else '' }}"
                       selected_area_name: "{{ area_name(selected_area) or selected_area }}"
                       raw_area_ents: "{{ area_entities(selected_area) | reject('is_hidden_entity') | list if selected_area != '' else [] }}"
                       target_bulk_ents: >
@@ -286,22 +275,7 @@ action:
               - conditions: "{{ (path == 'ROOT' or path == '') and current_ov == 'Turn OFF Room?' }}"
                 sequence:
                   - variables:
-                      gm: "{{ guest_switch_entity }}"
-                      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-                      areas_list: >
-                        {% if is_guest %}
-                           {% set ns = namespace(areas=[]) %}
-                           {% for ent in guest_ents %}
-                             {% set a = area_id(ent) %}
-                             {% if a != none and a not in ns.areas %}
-                               {% set ns.areas = ns.areas + [a] %}
-                             {% endif %}
-                           {% endfor %}
-                           {{ ns.areas | sort | to_json }}
-                        {% else %}
-                           {{ areas() | sort | to_json }}
-                        {% endif %}
-                      selected_area: "{{ areas_list[idx % areas_list | length] if (areas_list is defined and areas_list | length > 0) else '' }}"
+                      selected_area: "{{ rooms[idx % rooms | length] if (rooms | length > 0) else '' }}"
                       selected_area_name: "{{ area_name(selected_area) or selected_area }}"
                       raw_area_ents: "{{ area_entities(selected_area) | reject('is_hidden_entity') | list if selected_area != '' else [] }}"
                       target_bulk_ents: >
@@ -348,22 +322,7 @@ action:
               - if: "{{ path == 'ROOT' or path == '' }}"
                 then:
                   - variables:
-                      gm: "{{ guest_switch_entity }}"
-                      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-                      areas_list: >
-                        {% if is_guest %}
-                           {% set ns = namespace(areas=[]) %}
-                           {% for ent in guest_ents %}
-                             {% set a = area_id(ent) %}
-                             {% if a != none and a not in ns.areas %}
-                               {% set ns.areas = ns.areas + [a] %}
-                             {% endif %}
-                           {% endfor %}
-                           {{ ns.areas | sort | to_json }}
-                        {% else %}
-                           {{ areas() | sort | to_json }}
-                        {% endif %}
-                      selected_area: "{{ areas_list[idx % areas_list | length] if (areas_list is defined and areas_list | length > 0) else '' }}"
+                      selected_area: "{{ rooms[idx % rooms | length] if (rooms | length > 0) else '' }}"
                   - service: input_text.set_value
                     target: {entity_id: !input menu_path}
                     data: {value: "{{ selected_area }}"}
@@ -372,43 +331,6 @@ action:
                     data: {value: 0}
                 else:
                   - variables:
-                      gm: "{{ guest_switch_entity }}"
-                      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-                      entities: >
-                        {% set raw_entities = area_entities(path) | reject('is_hidden_entity') | list %}
-                        {% set p1 = raw_entities | select('match', '^(light|media_player|cover|fan|lock)[.]') | sort | list %}
-                        {% set p2 = raw_entities | select('match', '^switch[.]') | sort | list %}
-                        {% set p3 = raw_entities | select('match', '^(button|input_boolean|scene|script)[.]') | sort | list %}
-                        {% set base = p1 + p2 + p3 %}
-                        {% if is_guest %}
-                          {% set base = base | select('in', guest_ents) | list %}
-                        {% endif %}
-                        {% set ns = namespace(final=[], names=[]) %}
-                        {% for ent in base %}
-                          {% set name = state_attr(ent, 'friendly_name') or ent.split('.')[1] %}
-                          {% if name not in ns.names %}
-                            {% set dev = device_id(ent) %}
-                            {% set keep = namespace(ok=true) %}
-                            {% if dev != none %}
-                              {% set ent_dom = ent.split('.')[0] %}
-                              {% for prev in ns.final %}
-                                {% if device_id(prev) == dev %}
-                                  {% set prev_dom = prev.split('.')[0] %}
-                                  {% set ent_pri = 1 if ent_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if ent_dom == 'switch' else 3) %}
-                                  {% set prev_pri = 1 if prev_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if prev_dom in ['switch'] else 3) %}
-                                  {% if prev_pri < ent_pri %}
-                                    {% set keep.ok = false %}
-                                  {% endif %}
-                                {% endif %}
-                              {% endfor %}
-                            {% endif %}
-                            {% if keep.ok %}
-                              {% set ns.final = ns.final + [ent] %}
-                              {% set ns.names = ns.names + [name] %}
-                            {% endif %}
-                          {% endif %}
-                        {% endfor %}
-                        {{ ns.final | to_json }}
                       selected_entity: "{{ entities[idx % entities | length] }}"
                       friendly: "{{ state_attr(selected_entity, 'friendly_name') }}"
                       current_state: "{{ states(selected_entity) }}"
@@ -505,22 +427,7 @@ action:
       - conditions: "{{ (action == 'rotate_cw_hold' or action == 'rotate_ccw_hold') and (path == 'ROOT' or path == '') }}"
         sequence:
           - variables:
-              gm: "{{ guest_switch_entity }}"
-              is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-              areas_list: >
-                {% if is_guest %}
-                   {% set ns = namespace(areas=[]) %}
-                   {% for ent in guest_ents %}
-                     {% set a = area_id(ent) %}
-                     {% if a != none and a not in ns.areas %}
-                       {% set ns.areas = ns.areas + [a] %}
-                     {% endif %}
-                   {% endfor %}
-                   {{ ns.areas | sort | to_json }}
-                {% else %}
-                   {{ areas() | sort | to_json }}
-                {% endif %}
-              target_area: "{{ areas_list[idx % areas_list | length] if (areas_list is defined and areas_list | length > 0) else '' }}"
+              target_area: "{{ rooms[idx % rooms | length] if (rooms | length > 0) else '' }}"
               raw_area_ents: "{{ area_entities(target_area) | reject('is_hidden_entity') | list if target_area != '' else [] }}"
               target_bulk_ents: >
                 {% set allowed = raw_area_ents | select('in', bulk_ents) | list %}
@@ -560,43 +467,6 @@ action:
         sequence:
           - variables:
               start_idx: "{{ states(idx_entity) | int }}"
-              gm: "{{ guest_switch_entity }}"
-              is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-              entities: >
-                {% set raw_entities = area_entities(path) | reject('is_hidden_entity') | list %}
-                {% set p1 = raw_entities | select('match', '^(light|media_player|cover|fan|lock)[.]') | sort | list %}
-                {% set p2 = raw_entities | select('match', '^switch[.]') | sort | list %}
-                {% set p3 = raw_entities | select('match', '^(button|input_boolean|scene|script)[.]') | sort | list %}
-                {% set base = p1 + p2 + p3 %}
-                {% if is_guest %}
-                  {% set base = base | select('in', guest_ents) | list %}
-                {% endif %}
-                {% set ns = namespace(final=[], names=[]) %}
-                {% for ent in base %}
-                  {% set name = state_attr(ent, 'friendly_name') or ent.split('.')[1] %}
-                  {% if name not in ns.names %}
-                    {% set dev = device_id(ent) %}
-                    {% set keep = namespace(ok=true) %}
-                    {% if dev != none %}
-                      {% set ent_dom = ent.split('.')[0] %}
-                      {% for prev in ns.final %}
-                        {% if device_id(prev) == dev %}
-                          {% set prev_dom = prev.split('.')[0] %}
-                          {% set ent_pri = 1 if ent_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if ent_dom == 'switch' else 3) %}
-                          {% set prev_pri = 1 if prev_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if prev_dom in ['switch'] else 3) %}
-                          {% if prev_pri < ent_pri %}
-                            {% set keep.ok = false %}
-                          {% endif %}
-                        {% endif %}
-                      {% endfor %}
-                    {% endif %}
-                    {% if keep.ok %}
-                      {% set ns.final = ns.final + [ent] %}
-                      {% set ns.names = ns.names + [name] %}
-                    {% endif %}
-                  {% endif %}
-                {% endfor %}
-                {{ ns.final | to_json }}
               selected_entity: "{{ entities[start_idx % entities | length] if entities | length > 0 else '' }}"
               domain: "{{ selected_entity.split('.')[0] }}"
               step: "{{ 10 if action == 'rotate_cw_hold' else -10 }}"
@@ -716,23 +586,7 @@ action:
               - if: "{{ path != 'ROOT' and path != '' }}"
                 then:
                   - variables:
-                      gm: "{{ guest_switch_entity }}"
-                      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-                      # Same list ROOT will show, so the position and scrollbar match in Guest Mode too
-                      sorted_areas: >
-                        {% if is_guest %}
-                           {% set ns = namespace(areas=[]) %}
-                           {% for ent in guest_ents %}
-                             {% set a = area_id(ent) %}
-                             {% if a != none and a not in ns.areas %}
-                               {% set ns.areas = ns.areas + [a] %}
-                             {% endif %}
-                           {% endfor %}
-                           {{ ns.areas | sort | to_json }}
-                        {% else %}
-                           {{ areas() | sort | to_json }}
-                        {% endif %}
-                      restore_idx: "{{ sorted_areas.index(path) if path in sorted_areas else 0 }}"
+                      restore_idx: "{{ rooms.index(path) if path in rooms else 0 }}"
                   - service: input_number.set_value
                     target: {entity_id: !input menu_index}
                     data: {value: "{{ restore_idx }}"}
@@ -747,7 +601,6 @@ action:
       - variables:
           path: "{{ states(path_entity) }}" 
           idx: "{{ states(idx_entity) | int }}"
-          guest_ents: !input guest_included_entities
           menu_total_ent: !input menu_total
           line_3_status_ent: !input line_3_status
 
@@ -756,19 +609,7 @@ action:
           - variables:
               gm: "{{ guest_switch_entity }}"
               is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-              list: >
-                {% if is_guest %}
-                   {% set ns = namespace(areas=[]) %}
-                   {% for ent in guest_ents %}
-                     {% set a = area_id(ent) %}
-                     {% if a != none and a not in ns.areas %}
-                       {% set ns.areas = ns.areas + [a] %}
-                     {% endif %}
-                   {% endfor %}
-                   {{ ns.areas | sort | to_json }}
-                {% else %}
-                   {{ areas() | sort | to_json }}
-                {% endif %}
+              list: *room_list
           # Scrollbar total = the list shown now (the path may have changed above)
           - if: "{{ menu_total_ent != 'none' }}"
             then:
@@ -877,41 +718,7 @@ action:
           - variables:
               gm: "{{ guest_switch_entity }}"
               is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
-              list: >
-                {% set raw_entities = area_entities(path) | reject('is_hidden_entity') | list %}
-                {% set p1 = raw_entities | select('match', '^(light|media_player|cover|fan|lock)[.]') | sort | list %}
-                {% set p2 = raw_entities | select('match', '^switch[.]') | sort | list %}
-                {% set p3 = raw_entities | select('match', '^(button|input_boolean|scene|script)[.]') | sort | list %}
-                {% set base = p1 + p2 + p3 %}
-                {% if is_guest %}
-                  {% set base = base | select('in', guest_ents) | list %}
-                {% endif %}
-                {% set ns = namespace(final=[], names=[]) %}
-                {% for ent in base %}
-                  {% set name = state_attr(ent, 'friendly_name') or ent.split('.')[1] %}
-                  {% if name not in ns.names %}
-                    {% set dev = device_id(ent) %}
-                    {% set keep = namespace(ok=true) %}
-                    {% if dev != none %}
-                      {% set ent_dom = ent.split('.')[0] %}
-                      {% for prev in ns.final %}
-                        {% if device_id(prev) == dev %}
-                          {% set prev_dom = prev.split('.')[0] %}
-                          {% set ent_pri = 1 if ent_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if ent_dom == 'switch' else 3) %}
-                          {% set prev_pri = 1 if prev_dom in ['light', 'media_player', 'cover', 'fan', 'lock'] else (2 if prev_dom in ['switch'] else 3) %}
-                          {% if prev_pri < ent_pri %}
-                            {% set keep.ok = false %}
-                          {% endif %}
-                        {% endif %}
-                      {% endfor %}
-                    {% endif %}
-                    {% if keep.ok %}
-                      {% set ns.final = ns.final + [ent] %}
-                      {% set ns.names = ns.names + [name] %}
-                    {% endif %}
-                  {% endif %}
-                {% endfor %}
-                {{ ns.final | to_json }}
+              list: *entity_list
           # Scrollbar total = the list shown now (the path may have changed above)
           - if: "{{ menu_total_ent != 'none' }}"
             then:
