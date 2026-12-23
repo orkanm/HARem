@@ -605,9 +605,9 @@ action:
                         target: { entity_id: "{{ selected_entity }}" }
                         data: >
                           {% set base = dict(brightness=((new_pct | float) * 2.55) | round(0) | int) %}
-                          {% set ct = state_attr(selected_entity, 'color_temp') %}
+                          {% set ct = state_attr(selected_entity, 'color_temp_kelvin') %}
                           {% if ct not in [none, 'unknown', ''] %}
-                            {% set base = dict(base, color_temp=ct) %}
+                            {% set base = dict(base, color_temp_kelvin=ct) %}
                           {% endif %}
                           {{ base }}
                         continue_on_error: true
