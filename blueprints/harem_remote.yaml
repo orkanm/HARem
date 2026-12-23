@@ -675,7 +675,22 @@ action:
               - if: "{{ path != 'ROOT' and path != '' }}"
                 then:
                   - variables:
-                      sorted_areas: "{{ areas() | sort }}"
+                      gm: "{{ guest_switch_entity }}"
+                      is_guest: "{{ is_state(gm, 'on') if gm != 'none' else false }}"
+                      # Same list ROOT will show, so the position and scrollbar match in Guest Mode too
+                      sorted_areas: >
+                        {% if is_guest %}
+                           {% set ns = namespace(areas=[]) %}
+                           {% for ent in guest_ents %}
+                             {% set a = area_id(ent) %}
+                             {% if a != none and a not in ns.areas %}
+                               {% set ns.areas = ns.areas + [a] %}
+                             {% endif %}
+                           {% endfor %}
+                           {{ ns.areas | sort | to_json }}
+                        {% else %}
+                           {{ areas() | sort | to_json }}
+                        {% endif %}
                       restore_idx: "{{ sorted_areas.index(path) if path in sorted_areas else 0 }}"
                   - service: input_number.set_value
                     target: {entity_id: !input menu_index}
