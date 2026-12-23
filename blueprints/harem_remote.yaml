@@ -207,8 +207,9 @@ action:
             target: {entity_id: !input overlay}
             data: {value: ""}
 
-      # REFRESH -> Explicitly Redraw Screen
-      - conditions: "{{ action == 'refresh' }}"
+      # REFRESH / WAKE -> Explicitly Redraw Screen
+      # 'refresh' (after dimming) keeps the status shown; 'wake' recomputes it below
+      - conditions: "{{ action in ['refresh', 'wake'] }}"
         sequence:
           - service: input_text.set_value
             target: {entity_id: !input overlay}
