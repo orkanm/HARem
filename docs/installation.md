@@ -6,7 +6,7 @@ This guide will walk you through setting up your local development environment f
 
 Before you begin, ensure you have the following installed on your system:
 
-- **Python 3.11+**: The project is tested with recent Python versions.
+- **Python 3.12 or newer**: Required by the ESPHome version pinned in `requirements.txt`.
 - **python3-venv**: Required for creating isolated Python environments.
   - **On Ubuntu/Debian**:
     ```bash
@@ -58,6 +58,8 @@ The project uses a `secrets.yaml` file for sensitive information like Wi-Fi cred
     - `wifi_password`: Your Wi-Fi password.
     - `harem_api_key`: The base64 key generated in the previous step.
     - `harem_ota_password`: A password for Over-The-Air updates.
+    - `harem_ap_password`: The password for the remote's own fallback hotspot (at least 8 characters). The remote shows it on screen when it can't connect to Wi-Fi.
+    - `2_wifi_ssid` / `2_wifi_password` and `3_wifi_ssid` / `3_wifi_password`: Up to two more Wi-Fi networks. The configuration expects these entries, so keep the placeholder values if you only have one network.
 
 ### 4. Validate Configuration
 
@@ -78,10 +80,31 @@ Once your hardware (ESP32-C3) is connected via USB:
 esphome run remote_controller.yaml
 ```
 
+Then set up Home Assistant with the [Setup Guide](generic_menu_setup.md).
+
+## Updating
+
+The firmware and the Home Assistant Blueprint work together, so update both.
+
+**Firmware**
+
+1. Update the requirements: `pip install -r requirements.txt`.
+2. Wake the remote by pressing the knob. It can only be updated while it is awake.
+3. Run `esphome run remote_controller.yaml` and choose the wireless (Over The Air) option, or connect it by USB.
+
+The screen shows `UPDATING...` with a progress bar, and the remote stays awake until it finishes. If the update fails partway, it shows `Update failed` and you can try again.
+
+**Blueprint**
+
+1. In Home Assistant's `/config/blueprints/automation/` folder, save a copy of your current HARem blueprint somewhere outside the `blueprints` folder.
+2. Replace the file's contents with the new [harem_remote.yaml](../blueprints/harem_remote.yaml), keeping the same file name.
+3. Go to **Developer Tools > YAML** and reload **Automations**. Your automation keeps its settings.
+
 ## Troubleshooting
 
 - **Missing `python3-venv`**: If you get an error about `ensurepip`, run `sudo apt install python3-venv`.
 - **Invalid API Key**: Ensure the `harem_api_key` in `secrets.yaml` is a valid base64 string.
+- **Remote not found for a wireless update**: It is probably asleep. Press the knob, then try again.
 - **Port Permission**: If you cannot flash, you may need to add your user to the `dialout` group:
   ```bash
   sudo usermod -a -G dialout $USER

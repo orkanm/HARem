@@ -7,19 +7,23 @@ This document outlines the hardware connections for the HARem Remote Controller 
 | GPIO Pin | Function | Mode | Notes |
 | :--- | :--- | :--- | :--- |
 | **GPIO 0** | Battery Voltage Monitor | ADC | Through voltage divider (Ultra Low Power: 2x 1MΩ + 0.1µF) |
-| **GPIO 1** | OLED Power Supply | OUTPUT | Powers the display. Held LOW in deep sleep. |
+| **GPIO 1** | OLED Power Switch | OUTPUT | Drives transistor Q1 (BC817), which switches the display's 5V supply. Held LOW in deep sleep. |
 | **GPIO 4** | Encoder Button | INPUT_PULLUP | Inverted, Used as Deep Sleep Wakeup Source |
 | **GPIO 5** | I2C SDA | I2C Data | Connect to OLED SDA |
 | **GPIO 6** | I2C SCL | I2C Clock | Connect to OLED SCL |
 | **GPIO 7** | Free | - | - |
-| **GPIO 8** | Encoder Pin B | INPUT_PULLUP | Rotary Encoder Clock/Data |
-| **GPIO 9** | Encoder Pin A | INPUT_PULLUP | Rotary Encoder Clock/Data |
+| **GPIO 8** | Encoder Pin B | INPUT_PULLUP | Rotary Encoder CLK, through 100Ω |
+| **GPIO 9** | Encoder Pin A | INPUT_PULLUP | Rotary Encoder DT, through 100Ω |
+
+> [!NOTE]
+> The A/B names above are the ones used in the firmware (`pin_a: GPIO9`, `pin_b: GPIO8`). The schematic labels the same pins the other way round (`ENC_A` on GPIO 8, `ENC_B` on GPIO 9). The order only sets which direction counts as clockwise.
 
 ## Power Connections
 
-- **3.3V**: Main power rail for Peripherals (Encoder, etc.)
+- **3.3V**: Pull-up for the encoder button (R1, 10kΩ)
 - **GND**: Common Ground
-- **5V / VBUS**: Charging Input (SuperMini handles charging)
+- **5V (`+5VD`)**: Output of the TP4056 charger module (U2). Feeds the SuperMini's 5V pin, the display (through Q1) and the battery voltage divider.
+- **Battery**: Connects to J1 (JST PH, 2 pins). The TP4056 module charges it, not the SuperMini.
 
 ## Power Consumption (Voltage Divider)
 With the **Ultra Low Power** design (2x 1MΩ):
@@ -46,7 +50,9 @@ graph LR
     end
 
     subgraph Peripherals
-        subgraph OLED [1.3" OLED Display]
+        Q1[Q1 BC817<br>NPN switch]
+
+        subgraph OLED [1.3 inch OLED Display]
             O_VCC[VCC]
             O_GND[GND]
             O_SDA[SDA]
@@ -66,7 +72,7 @@ graph LR
         end
 
         subgraph Battery_Mon [Battery Monitor]
-            BAT[+5VD / BAT]
+            BAT[+5VD]
             R5[1M]
             R6[1M]
             C2[0.1uF]
@@ -74,7 +80,9 @@ graph LR
     end
 
     %% Wiring
-    GPIO1 -->|Power| O_VCC
+    GPIO1 -->|Base| Q1
+    V5[+5VD from TP4056] -->|Collector| Q1
+    Q1 -->|Emitter| O_VCC
     GPIO5 --- O_SDA
     GPIO6 --- O_SCL
     GND --- O_GND
@@ -91,7 +99,6 @@ graph LR
     GPIO9 --- R4
     R4 --- E_DT
     E_COM --- GND
-    GND --- E_GND
 
     BAT --- R5
     R5 --- GPIO0
