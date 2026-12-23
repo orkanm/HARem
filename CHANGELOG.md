@@ -4,14 +4,20 @@ All notable changes to the HARem project will be documented in this file.
 
 ## [Unreleased]
 
-Update both the firmware and the Home Assistant blueprint; the changes below span the two.
+> [!IMPORTANT]
+> Update **both** parts: install the firmware on the remote, and replace the blueprint file in Home Assistant and reload Automations. See [Updating](docs/installation.md#updating).
+
+**What works differently now**
+- Clicking a lock or cover operates it. Before, nothing happened.
+- Unlocking needs a second click.
+- Five wrong Guest Mode PINs block PIN entry for 60 seconds.
 
 ### Added
 - **Unlock confirmation**: Clicking a locked lock now shows `Unlock <name>?` and only a second click unlocks it. The prompt closes after 5 seconds, on turning the knob, or on a long press. Double clicks and old prompts are ignored. Locking still takes one click.
 
 ### Changed
 - **Blueprint cleanup**: The room and device lists are each defined once and reused, with no change in behavior.
-- **Docs**: Corrected click, hold, feedback, standby, sleep and hotspot timings to match the code.
+- **Docs**: Reviewed against the code and the PCB design. Corrected timings, low-battery behavior, display power and charging circuit, and Python version. Added update steps, bulk control and Guest Mode setup, and the default PIN. Setup steps now live in one place.
 
 ### Fixed
 - **Guest PIN bypass**: Cancelling "Change PIN" with a long press left the flow half-finished, so the next person could set a new PIN without knowing the old one. Every way out of the PIN screen (long press, 4s settings hold, hotspot screen, screen standby) now resets it.

@@ -1,6 +1,6 @@
 # HARem Extensive Behavior & Interaction Map
 
-This document exhaustively details the state machines, interaction logic, system flows, and failure handling for the HARem controller, based directly on the ESPHome firmware configuration.
+This document exhaustively details the state machines, interaction logic, system flows, and failure handling for the HARem controller, based directly on the ESPHome firmware and the Home Assistant Blueprint.
 
 ---
 
@@ -39,9 +39,9 @@ stateDiagram-v2
    - UI displays "SLEEPING" and a 5-second countdown timer.
    - Screen goes black in software.
    - `GPIO1` is pulled `LOW` and permanently locked using `gpio_hold_en()`. This guarantees the `Q1` NPN transistor cuts power to the OLED `VCC` rail entirely.
-   - ESP32-C3 enters deep sleep for 1 day.
+   - ESP32-C3 enters deep sleep for up to 1 day, then boots by itself and goes back to sleep if it isn't used.
 2. **Wake Up**:
-   - Pushing the rotary encoder wakes the ESP32 via GPIO4.
+   - Pushing the rotary encoder wakes the ESP32 via GPIO4. When only the screen is off (standby), the first press just turns it on.
    - Boot runs: `GPIO1` lock is released (`gpio_hold_dis()`), power is restored to the OLED, and a 100ms delay ensures OLED boot stability.
    - All internal UI states (`settings_mode`, `control_mode`, `guest_pin_mode`, etc.) are reset to `false` to prevent the UI from getting stuck if it went to sleep mid-interaction.
 
@@ -79,6 +79,31 @@ When pushing the encoder in **Control Mode**, it's common for a user's finger to
 - **Rotate Clockwise (Free)**: Sends `esphome.remote_action` -> `next`
 - **Rotate Counter-Clockwise (Free)**: Sends `esphome.remote_action` -> `prev`
 
+### Events Sent to Home Assistant
+All of them are `esphome.remote_action` with one of these `action` values:
+
+| Action | Sent when |
+| :--- | :--- |
+| `next` / `prev` | The knob is turned |
+| `click` | Short click |
+| `back` | Long press |
+| `rotate_cw_hold` / `rotate_ccw_hold` | Press & twist, and turning while in Control Mode |
+| `toggle_guest` | Guest Mode is switched in the settings menu |
+| `refresh` | Control Mode ends with a click |
+| `wake` | The remote wakes from standby or deep sleep |
+
+### What a Click Does in a Room
+| Selected item | Service | Success within |
+| :--- | :--- | :--- |
+| Lock, locked or locking | `lock.unlock`, after the unlock prompt | 15s |
+| Lock, any other state | `lock.lock` | 15s |
+| Cover, open or opening | `cover.close_cover` | 30s |
+| Cover, any other state | `cover.open_cover` | 30s |
+| Scene, script, button | `homeassistant.turn_on` | Not checked |
+| Anything else | `homeassistant.turn_off` if on or playing, otherwise `homeassistant.turn_on` | 5s |
+
+For locks and covers, starting to move (e.g. `opening`) counts as success. Otherwise `Failed!` is shown for 2 seconds.
+
 ---
 
 ## 3. Control Mode & Bulk Power Control Flow
@@ -96,7 +121,7 @@ stateDiagram-v2
         CheckLocation --> RoomList : ROOT Menu (Room List) ?
         RoomList --> SendBulkEvent : YES (Sends 'rotate_cw_hold' / 'rotate_ccw_hold')
         CheckLocation --> EntityList : In Room (Entity List) ?
-        EntityList --> IsDimmable : HA checks: light or media_player ?
+        EntityList --> IsDimmable : HA checks for light or media_player
         IsDimmable --> SendDimEvent : YES (Control Mode & Dim Overlay)
         IsDimmable --> Reject : NO (HA shows 'Not Supported !' for 1.5s, then Control Mode ends)
     }
@@ -108,8 +133,8 @@ stateDiagram-v2
 ```
 
 **Interaction Rules**:
-1. **Bulk Room Power**: Executing Press & Twist on the `ROOT` menu sends `rotate_cw_hold` or `rotate_ccw_hold` to Home Assistant, prompting `Turn ON Room?` or `Turn OFF Room?`.
-2. **Prompt Click Confirmation**: Short-clicking while a confirmation prompt (ending with `?`) is displayed fires `action: click`, triggering Home Assistant to execute the bulk power service across all included entities.
+1. **Bulk Room Power**: Executing Press & Twist on the `ROOT` menu sends `rotate_cw_hold` or `rotate_ccw_hold` to Home Assistant, prompting `Turn ON Room?` or `Turn OFF Room?` for 5 seconds. If none of the room's devices are in the Blueprint's `bulk_included_entities`, it shows `No Bulk Devices` instead.
+2. **Prompt Click Confirmation**: Short-clicking while a confirmation prompt (ending with `?`) is displayed fires `action: click`, triggering Home Assistant to turn the included entities on or off. Locks and covers have no on/off service, so they are not affected.
 3. **Unlock Confirmation**: Clicking a locked lock shows `Unlock <name>?`. A second click unlocks it, but only 0.7s to 5s after the prompt appeared, so a double click or switch bounce can't. Turning the knob, a long press or waiting 5s cancels. The prompt is ignored if it is old, or if the menu position or the lock has changed since. Locking takes one click.
 4. **Hotspot & OTA Guarding**: While the `WIFI FAILED!` hotspot overlay or `UPDATING...` OTA screen is active, all encoder rotations and button events are blocked locally to prevent background state drift. On the hotspot screen they still restart the idle timer, so the remote can go to sleep; during OTA the idle timer stays stopped.
 
@@ -146,7 +171,7 @@ flowchart LR
 
 ## 5. Security: PIN Validation & Change Flow
 
-To prevent unauthorized users from leaving "Guest Mode", PIN validation is strictly enforced locally. 
+To prevent unauthorized users from leaving "Guest Mode", PIN validation is strictly enforced locally. Turning Guest Mode on needs no PIN; turning it off does. The default PIN is `00`.
 
 - **Leaving the PIN screen** (long press, 4s hold, hotspot screen, or standby) always resets the flow to the start.
 - **Lockout**: 5 wrong PINs, counted across guest unlock and verify-old, block PIN entry for 60s of awake time and show `TOO MANY TRIES`. The count is stored in flash, and a lockout interrupted by deep sleep starts over on wake. Afterwards each further wrong PIN locks again until the correct one is entered.
@@ -159,7 +184,10 @@ flowchart TD
     Input --> Check1{Matches Old PIN?}
     
     Check1 -->|No| Error[Show 'WRONG!']
-    Error --> Input
+    Error --> Tries{5 or more wrong?}
+    Tries -->|No| Input
+    Tries -->|Yes| Locked[Show 'TOO MANY TRIES' for 60s]
+    Locked --> Input
     
     Check1 -->|Yes| Stage2[Set New PIN]
     Stage2 --> Input2[Rotate 00-99, Click]
@@ -184,8 +212,7 @@ flowchart TD
 * Uses a high impedance `1MΩ / 1MΩ` voltage divider connected to `GPIO0`.
 * The ADC reads raw voltage, multiplies by `2.0`, and converts to a strict `0-100%` scale assuming a LiPo range of `3.0V` to `4.1V`.
 * **Low Battery UI Intercept**:
-  * If `< 90%` upon boot, a 3-second warning is displayed.
-  * If `< 20%` while awake, the screen flashes a high-priority, full-screen "LOW BATTERY!" warning immediately overlaying whatever was on screen.
+  * If the level is `< 20%`, a full-screen "LOW BATTERY!" warning covers whatever is on screen for 3 seconds. It appears on boot and after each battery reading (every 60 seconds) while awake.
 
 ### OTA Update Handling
 * Over-The-Air updates trigger a high-priority override.

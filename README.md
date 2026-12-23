@@ -16,11 +16,12 @@
 
 Unlike traditional smart remotes that require manual configuration of every button, HARem operates as a **dynamic viewport** into your Home Assistant instance. Complex logic is handled by Home Assistant Blueprints and Automations, keeping the hardware lightweight and responsive.
 
-- **Zero Maintenance**: Rooms, devices, and states are streamed in real-time. New devices added to a Home Assistant Area automatically appear on the remote.
+- **Zero Maintenance**: Rooms, devices, and states come straight from Home Assistant. New devices added to a Home Assistant Area automatically appear on the remote.
+- **One-Knob Control**: Click to toggle devices, lock or unlock locks (unlocking asks for confirmation) and open or close covers. Press & twist to change brightness or volume, or to switch a whole room on or off.
 - **Modern UI**: A 5-line **1.3" OLED** interface featuring Outfit and Montserrat typography, a vertical scrollbar, and hardware-accelerated dynamic marquee for long names.
 - **Smart Power**: Deep sleep optimized for sub-1mA idle consumption, utilizing a high-impedance (1MΩ/1MΩ) battery divider and active OLED power management.
-- **Guest Mode Protection**: Secure, PIN-protected "Guest Mode" to restrict access to specific areas or devices.
-- **Visual Feedback & Control**: Interactive animations, sleep countdowns, and a local on-device menu for contrast and standby settings.
+- **Guest Mode Protection**: PIN-protected "Guest Mode" shows only the devices you allow. Repeated wrong PINs lock PIN entry for a while.
+- **Visual Feedback & Control**: Interactive animations, sleep countdowns, and a local on-device menu for brightness, standby and sleep timers, Guest Mode, PIN, WiFi and more.
 
 ---
 
@@ -29,7 +30,7 @@ Unlike traditional smart remotes that require manual configuration of every butt
 1. **Hardware**: ESP32-C3 SuperMini + 1.3" SH1106 OLED + EC11 Rotary Encoder.
 2. **Firmware**: 
     * **Option A (Recommended)**: Download the latest **`.factory.bin`** from [Releases](https://github.com/orkanm/HARem/releases) and flash it to **offset 0x0**.
-    * **Option B**: Compile locally using `esphome run remote_controller.yaml`.
+    * **Option B**: Compile locally using `esphome run remote_controller.yaml` (see the [installation guide](docs/installation.md)).
 3. **Home Assistant**: 
     * The device will appear as "HARem" in your dashboard.
     * **IMPORTANT**: If you used the GitHub Release binary, you will be asked for an **Encryption Key**:
@@ -37,6 +38,8 @@ Unlike traditional smart remotes that require manual configuration of every butt
     * > [!WARNING]
       > This key is **publicly known**. For security, you should change it in your own configuration and perform an [OTA update](https://esphome.io/components/ota.html) as soon as possible.
     * Follow the [Setup Guide](docs/generic_menu_setup.md) to create the required Helpers and import the logic Blueprint.
+
+**Updating?** Install the new firmware **and** replace the Blueprint in Home Assistant; the two work together. See [Updating](docs/installation.md#updating).
 
 ---
 
@@ -63,7 +66,7 @@ Explore the design files directly in your browser:
        ESP32-C3 Super Mini                 Peripherals
     ┌───────────────────────┐            ┌───────────────┐
     │                       │   Q1(NPN)  │ 1.3" OLED     │
-    │          5V / 3.3V ───┼────▶[C]    │               │
+    │                 5V ───┼────▶[C]    │               │
     │  GPIO1 (OLED PWR) ────┼────▶[B]    │               │
     │                       │     [E]────┼─▶ [VCC]       │
     │                GND ───┼────────────┼─▶ [GND]       │
@@ -92,8 +95,8 @@ Explore the design files directly in your browser:
 
 | Component | ESP32-C3 Pin | Type | Notes |
 | :--- | :--- | :--- | :--- |
-| **OLED VCC** | GPIO1 | Output | Active Power Management (via Q1 NPN) |
-| **OLED SDA/SCL** | GPIO5 / GPIO6 | I2C | SSD1306/SH1106 |
+| **OLED VCC** | GPIO1 | Output | Switches the display's 5V supply through Q1 (BC817 NPN) |
+| **OLED SDA/SCL** | GPIO5 / GPIO6 | I2C | SH1106 (address 0x3C) |
 | **Encoder CLK/DT** | GPIO8 / GPIO9 | Input | Navigation |
 | **Encoder SW** | GPIO4 | Input | Wakeup Trigger |
 | **Battery ADC** | GPIO0 | Analog | 1M/1M Divider + 0.1µF Cap |
@@ -105,9 +108,9 @@ Explore the design files directly in your browser:
 ## 📖 Documentation & Development
 
 * **[Behavior & Interaction Map](docs/behavior_map.md)**: Visual state machines and logic flows for the device interaction.
-* **[Project Walkthrough](docs/walkthrough.md)**: Architecture, features, and troubleshooting.
+* **[Project Walkthrough](docs/walkthrough.md)**: Architecture, controls, settings, and troubleshooting.
 * **[Home Assistant Setup Guide](docs/generic_menu_setup.md)**: How to configure the Home Assistant side.
-* **[Environment Installation & Setup Guide](docs/installation.md)**: Guide for setting up your local Python environment and secrets.
+* **[Environment Installation & Setup Guide](docs/installation.md)**: Guide for setting up your local Python environment and secrets, and for updating.
 * **[Roadmap](TODO.md)**: Planned improvements and future features.
 
 ---
