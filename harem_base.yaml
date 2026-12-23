@@ -184,6 +184,11 @@ font:
     id: font_medium
     size: 18
 
+# Joins the hotspot when scanned. The WIFI SETUP / WIFI FAILED! screen fills in the password
+qr_code:
+  - id: hotspot_qr
+    value: "HARem"
+
 # Globals to track state
 globals:
   - id: is_awake
@@ -1105,8 +1110,7 @@ display:
         id(control_mode) = false;
         it.fill(id(my_color_black));
         // No network saved yet: this is the first setup, not a failure
-        it.print(64, 0, id(font_header), id(my_color_white), TextAlign::TOP_CENTER,
-                 id(wifi_component).has_sta() ? "WIFI FAILED!" : "WIFI SETUP");
+        const char *title = id(wifi_component).has_sta() ? "WIFI FAILED!" : "WIFI SETUP";
         // Ask the WiFi component, so the screen always shows the configured password
         std::string ap_pass = id(wifi_component).get_ap().get_password().str();
         std::string pass_line = ap_pass.empty() ? "No password" : "Pass: " + ap_pass;
@@ -1115,6 +1119,49 @@ display:
           it.get_text_bounds(0, 0, t.c_str(), f, TextAlign::TOP_LEFT, &x1, &y1, &w, &h);
           return w;
         };
+        // QR code that joins the hotspot, rebuilt only when the password changes
+        static std::string qr_pass;
+        static bool qr_ready = false;
+        if (!qr_ready || qr_pass != ap_pass) {
+          std::string value = ap_pass.empty() ? "WIFI:T:nopass;S:Harem Fallback Hotspot;" : "WIFI:T:WPA;S:Harem Fallback Hotspot;P:";
+          for (char c : ap_pass) {
+            if (strchr("\\;,:\"", c) != nullptr) value += '\\'; // Reserved in WiFi QR codes
+            value += c;
+          }
+          value += ap_pass.empty() ? ";" : ";;";
+          id(hotspot_qr).set_value(value);
+          qr_pass = ap_pass;
+          qr_ready = true;
+        }
+        // Phones need 2 pixels per module, so this fits passwords of up to 13 characters
+        int qr_size = id(hotspot_qr).get_size() * 2;
+        if (qr_size <= 60) {
+          // Dark on light with a light border, or many cameras don't recognize it
+          it.filled_rectangle(0, 0, 64, 64, id(my_color_white));
+          it.qr_code((64 - qr_size) / 2, (64 - qr_size) / 2, id(hotspot_qr), id(my_color_black), 2);
+
+          // The same details as text, for phones that can't scan it
+          auto line_at = [&](int y, font::Font *f, const char *t) {
+            it.print(68, y, f, id(my_color_white), TextAlign::TOP_LEFT, t);
+          };
+          line_at(0, id(font_small), title);
+          line_at(12, id(font_tiny), "Harem");
+          line_at(21, id(font_tiny), "Fallback");
+          line_at(30, id(font_tiny), "Hotspot");
+          std::string shown = ap_pass.empty() ? "No password" : ap_pass;
+          font::Font *pass_font = width_of(shown, id(font_small)) <= 60 ? id(font_small) : id(font_tiny);
+          if (width_of(shown, pass_font) <= 60) {
+            line_at(41, pass_font, shown.c_str());
+            line_at(53, id(font_tiny), "192.168.4.1");
+          } else {
+            size_t half = (shown.size() + 1) / 2;
+            line_at(41, pass_font, shown.substr(0, half).c_str());
+            line_at(51, pass_font, shown.substr(half).c_str());
+          }
+          return;
+        }
+
+        it.print(64, 0, id(font_header), id(my_color_white), TextAlign::TOP_CENTER, title);
         if (width_of(pass_line, id(font_small)) <= 126) {
           it.print(64, 16, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Connect to Hotspot:");
           it.print(64, 28, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Harem Fallback Hotspot");
