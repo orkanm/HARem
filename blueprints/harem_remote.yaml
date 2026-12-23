@@ -393,8 +393,27 @@ action:
                       friendly: "{{ state_attr(selected_entity, 'friendly_name') }}"
                       current_state: "{{ states(selected_entity) }}"
                       is_instant: "{{ selected_entity.split('.')[0] in ['scene', 'script', 'button'] }}"
+                      # Locks and covers have no turn_on/turn_off, so they need their own services
+                      click_domain: "{{ selected_entity.split('.')[0] }}"
+                      special_service: >-
+                         {% if click_domain == 'lock' %}
+                           {{ 'lock.unlock' if current_state in ['locked', 'locking'] else 'lock.lock' }}
+                         {% elif click_domain == 'cover' %}
+                           {{ 'cover.close_cover' if current_state in ['open', 'opening'] else 'cover.open_cover' }}
+                         {% endif %}
+                      # Starting to move counts as success; travel can take much longer than the wait
+                      expected_states: >-
+                         {{ {'lock.unlock': ['unlocking', 'unlocked', 'opening', 'open'],
+                             'lock.lock': ['locking', 'locked'],
+                             'cover.open_cover': ['opening', 'open'],
+                             'cover.close_cover': ['closing', 'closed']}.get(special_service, []) }}
+                      wait_seconds: "{{ {'lock': 15, 'cover': 30}.get(click_domain, 5) }}"
                       new_message: >
-                         {% if current_state == 'on' %} Turning Off...
+                         {% if special_service == 'lock.unlock' %} Unlocking...
+                         {% elif special_service == 'lock.lock' %} Locking...
+                         {% elif special_service == 'cover.open_cover' %} Opening...
+                         {% elif special_service == 'cover.close_cover' %} Closing...
+                         {% elif current_state == 'on' %} Turning Off...
                          {% elif current_state == 'off' %} Turning On...
                          {% else %} Activating... {% endif %}
 
@@ -405,6 +424,11 @@ action:
 
                   # 2. Perform Action
                   - choose:
+                      - conditions: "{{ special_service != '' }}"
+                        sequence:
+                          - service: "{{ special_service }}"
+                            target: {entity_id: "{{ selected_entity }}"}
+                            continue_on_error: true
                       - conditions: "{{ current_state == 'on' or current_state == 'playing' }}"
                         sequence:
                           - service: homeassistant.turn_off
@@ -418,8 +442,10 @@ action:
                   # 3. Wait for State Change (skipped for instant entities)
                   - if: "{{ not is_instant }}"
                     then:
-                      - wait_template: "{{ states(selected_entity) != current_state }}"
-                        timeout: "00:00:05"
+                      - wait_template: >-
+                          {{ states(selected_entity) in expected_states if expected_states | length > 0
+                             else states(selected_entity) != current_state }}
+                        timeout: {seconds: "{{ wait_seconds }}"}
                       - if: "{{ not wait.completed }}"
                         then:
                           - service: input_text.set_value
