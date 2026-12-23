@@ -13,6 +13,8 @@ All notable changes to the HARem project will be documented in this file.
 - Five wrong Guest Mode PINs block PIN entry for 60 seconds.
 
 ### Added
+- **Install from the browser**: The [install page](https://orkanm.github.io/HARem/) installs HARem over USB and asks for your own Wi-Fi. The download no longer contains shared passwords: Home Assistant creates a key for each remote, and each remote makes its own hotspot password. New versions appear as an update in Home Assistant.
+- **First setup**: A remote with no Wi-Fi saved shows `WIFI SETUP` and stays awake for 10 minutes.
 - **Unlock confirmation**: Clicking a locked lock now shows `Unlock <name>?` and only a second click unlocks it. The prompt closes after 5 seconds, on turning the knob, or on a long press. Double clicks and old prompts are ignored. Locking still takes one click.
 
 ### Changed

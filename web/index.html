@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Install HARem</title>
+<meta name="description" content="Install HARem, the one-knob Home Assistant remote, from your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14171c);--ink:light-dark(#171b22,#eceae4);--soft:light-dark(#565d69,#a9adb5);--line:light-dark(#d9dbdf,#343942);--link:light-dark(#0b5cad,#8cc4ff)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+code{font-size:.92em;overflow-wrap:anywhere}
+header{background:#161a22;color:#f1efe9}
+header>div{max-width:1120px;margin:auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center}
+header img{display:block;width:100%;height:100%;object-fit:cover;-webkit-mask:linear-gradient(90deg,#0000,#000 18%);mask:linear-gradient(90deg,#0000,#000 18%)}
+.intro{padding:48px 20px}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;font-weight:600;margin:0 0 16px}
+h2{font-size:26px;line-height:1.2;font-weight:600;margin:0 0 12px}
+.intro p{margin:0 0 20px;color:#c9c8c4;max-width:36em}
+button,.button{display:inline-block;min-height:48px;padding:11px 24px;border:0;border-radius:24px;background:#f1efe9;color:#161a22;font:600 17px/26px Outfit,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+main .button{background:var(--ink);color:var(--bg)}
+/* Shown by the installer when they apply, so hide them until it has loaded */
+esp-web-install-button:not(:defined) span{display:none}
+:focus-visible{outline:3px solid #6fb3ff;outline-offset:3px}
+.note{font-size:15px}
+.intro .note{margin:16px 0 0}
+main{max-width:760px;margin:auto;padding:16px 20px 64px}
+section{padding:36px 0;border-bottom:1px solid var(--line)}
+section:last-child{border:0}
+ol,ul{padding-left:1.3em;margin:0 0 16px}
+li{margin-bottom:8px}
+pre{overflow-x:auto;padding:14px 16px;border:1px solid var(--line);border-radius:8px;font-size:15px}
+dt{font-weight:600}
+dd{margin:2px 0 16px;color:var(--soft)}
+@media(max-width:700px){
+  header>div{grid-template-columns:minmax(0,1fr)}
+  header img{order:-1;max-height:300px;-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}
+  .intro{padding:16px 20px 40px}
+}
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+</head>
+<body>
+<header><div>
+  <div class="intro">
+    <h1>Install HARem on your remote</h1>
+    <p>Connect the remote to this computer with a USB data cable, then click Install and choose its port. The installer asks for your Wi-Fi at the end.</p>
+    <esp-web-install-button manifest="manifest.json">
+      <button slot="activate">Install</button>
+      <span slot="unsupported">This browser can't install over USB. Open this page on a computer in Chrome, Edge, or Firefox 151 or later.</span>
+      <span slot="not-allowed">Installing only works when this page is opened over https.</span>
+    </esp-web-install-button>
+    <p class="note">For the HARem hardware only: ESP32-C3 SuperMini, 1.3" SH1106 display and EC11 knob. <a href="https://github.com/orkanm/HARem#%EF%B8%8F-hardware--assembly" style="color:#a9d2ff">Build one</a></p>
+  </div>
+  <img src="HARem-1.png" width="685" height="449" alt="A HARem remote: a small 3D-printed case with a screen on the left and one large knob on the right">
+</div></header>
+
+<main>
+<section>
+  <h2>1. Add it to Home Assistant</h2>
+  <ol>
+    <li>Go to <b>Settings &gt; Devices &amp; services</b>. HARem should appear as discovered. Add it.</li>
+    <li>Open the <b>ESPHome</b> integration, choose <b>Configure</b> for HARem, and turn on <b>Allow the device to perform Home Assistant actions</b>. The knob does nothing in Home Assistant until this is on.</li>
+  </ol>
+  <p>Home Assistant creates a private key for your remote. You don't need to type one.</p>
+</section>
+
+<section>
+  <h2>2. Add the helpers</h2>
+  <ol>
+    <li>Download <a href="harem_package.yaml" download>harem_package.yaml</a> and put it in the <code>/config/packages/</code> folder of Home Assistant. Create the folder if it isn't there.</li>
+    <li>Make sure <code>configuration.yaml</code> contains these lines:
+<pre>homeassistant:
+  packages: !include_dir_named packages</pre></li>
+    <li>Restart Home Assistant.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>3. Add the menu</h2>
+  <p><a class="button" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Forkanm%2FHARem%2Fblob%2Fmain%2Fblueprints%2Fharem_remote.yaml">Import the blueprint</a></p>
+  <p>Create an automation from it and pick the helper with the matching name for each field. Then turn the knob: your Home Assistant areas appear on the screen. <a href="https://github.com/orkanm/HARem/blob/main/docs/generic_menu_setup.md">Full setup guide</a></p>
+</section>
+
+<section>
+  <h2>If something doesn't work</h2>
+  <dl>
+    <dt>The remote isn't in the list of ports</dt>
+    <dd>Press the knob to wake it, and check that the cable carries data. If it still isn't there, hold the BOOT button on the ESP32-C3 board while you plug it in.</dd>
+    <dt>The Wi-Fi step didn't appear, or you want to change Wi-Fi</dt>
+    <dd>Wake the remote, click Install again and choose <b>Connect to Wi-Fi</b> or <b>Change Wi-Fi</b>. Without a computer, join the hotspot named on the remote's screen, using the password shown there.</dd>
+    <dt>You are replacing v0.7.1 or older</dt>
+    <dd>Remove the old HARem entry from Home Assistant first, then install and add it again. Those downloads all shared one public key.</dd>
+  </dl>
+</section>
+
+<section>
+  <h2>Updates</h2>
+  <p>Press the knob to wake the remote, wait about 15 seconds, then install the update from its page in Home Assistant. Afterwards, open the blueprint's menu and choose <b>Re-import blueprint</b>, because the two work together.</p>
+  <p class="note"><a href="https://github.com/orkanm/HARem">HARem on GitHub</a> · Installer: <a href="https://esphome.github.io/esp-web-tools/">ESP Web Tools</a></p>
+</section>
+</main>
+</body>
+</html>

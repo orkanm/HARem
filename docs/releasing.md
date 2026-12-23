@@ -6,8 +6,8 @@
 
 1. Changes are merged into `main` with commit messages in the format below.
 2. Release Please opens a release pull request, or updates the one that is already open. It contains the next version and its changelog entry.
-3. Install the firmware from `main` on a remote and try it.
-4. Merge the release pull request. This creates the tag and the GitHub release, then builds the firmware and adds the `.factory.bin` file to the release a few minutes later.
+3. Install the firmware from `main` on a remote and try it. Compile `harem_public.yaml` too if you changed it.
+4. Merge the release pull request. This creates the tag and the GitHub release, then builds the public firmware. A few minutes later the `.factory.bin` file is on the release and the [install page](https://orkanm.github.io/HARem/) offers the new version. Remotes installed from that page show the update in Home Assistant.
 
 If the firmware build fails after step 4, open the failed run under **Actions** and choose **Re-run failed jobs**.
 
@@ -26,9 +26,11 @@ A message without one of these prefixes doesn't count towards a release. If you 
 
 To edit a changelog entry, change it in the release pull request just before merging. Release Please rewrites the entry whenever `main` changes.
 
-## One-time GitHub setting
+## One-time GitHub settings
 
-Under **Settings > Actions > General > Workflow permissions**, turn on **Allow GitHub Actions to create and approve pull requests**. Without it, Release Please can't open the release pull request.
+**Install page:** under **Settings > Pages**, set **Source** to **GitHub Actions**. Without it, the **Publish Install Page** job fails. Change the setting, then re-run that job.
+
+**Release pull request:** under **Settings > Actions > General > Workflow permissions**, turn on **Allow GitHub Actions to create and approve pull requests**. Without it, Release Please can't open the release pull request.
 
 GitHub doesn't run the build check on the release pull request itself, because an action opened it. That pull request changes only the version and the changelog, and the same code was already built on `main`.
 
@@ -36,5 +38,7 @@ GitHub doesn't run the build check on the release pull request itself, because a
 
 - `release-please-config.json`: settings.
 - `.release-please-manifest.json`: the last released version. Release Please updates it.
-- `remote_controller.yaml`: the `x-release-please-*` comments mark the version numbers it updates, so keep them.
-- `.github/workflows/build_and_release.yml`: runs Release Please and builds the firmware.
+- `harem_base.yaml`: the `x-release-please-*` comments mark the version numbers it updates, so keep them.
+- `harem_public.yaml`: the only firmware that is published. Never put a password, key or Wi-Fi name in it or in `harem_base.yaml`.
+- `web/index.html` and `.github/scripts/build_site.sh`: the install page and the script that adds the firmware to it.
+- `.github/workflows/build_and_release.yml`: runs Release Please, builds the firmware and publishes the install page.

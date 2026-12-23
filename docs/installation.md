@@ -1,6 +1,14 @@
 # Environment Installation & Setup Guide
 
-This guide will walk you through setting up your local development environment for the **HARem** project.
+Most people don't need this guide: the [install page](https://orkanm.github.io/HARem/) puts HARem on the remote from your browser.
+
+Follow it to compile your own build, for example to change the firmware or to store more than one Wi-Fi network.
+
+| File | Use |
+| :--- | :--- |
+| `remote_controller.yaml` | Your own build. Takes Wi-Fi and passwords from `secrets.yaml`. |
+| `harem_public.yaml` | The build on the install page. Contains no secrets. |
+| `harem_base.yaml` | The remote itself, shared by both. Make your changes here. |
 
 ## Prerequisites
 
@@ -86,7 +94,14 @@ Then set up Home Assistant with the [Setup Guide](generic_menu_setup.md).
 
 The firmware and the Home Assistant Blueprint work together, so update both.
 
-**Firmware**
+**Firmware from the install page**
+
+1. Wake the remote by pressing the knob, and wait about 15 seconds while it checks for an update.
+2. In Home Assistant, open the HARem device and install the **Firmware** update.
+
+You can also connect it by USB and use the [install page](https://orkanm.github.io/HARem/) again. Your Wi-Fi is kept either way.
+
+**Your own build**
 
 1. Update the requirements: `pip install -r requirements.txt`.
 2. Wake the remote by pressing the knob. It can only be updated while it is awake.
@@ -95,6 +110,10 @@ The firmware and the Home Assistant Blueprint work together, so update both.
 The screen shows `UPDATING...` with a progress bar, and the remote stays awake until it finishes. If the update fails partway, it shows `Update failed` and you can try again.
 
 **Blueprint**
+
+If you imported it with the link in the [Setup Guide](generic_menu_setup.md), open **Settings > Automations & Scenes > Blueprints**, open the menu next to HARem and choose **Re-import blueprint**.
+
+If you copied the file by hand:
 
 1. In Home Assistant's `/config/blueprints/automation/` folder, save a copy of your current HARem blueprint somewhere outside the `blueprints` folder.
 2. Replace the file's contents with the new [harem_remote.yaml](../blueprints/harem_remote.yaml), keeping the same file name.

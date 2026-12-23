@@ -93,9 +93,9 @@ sequenceDiagram
 
 ### 9. Emergency Hotspot (Changing WiFi)
 If the remote cannot connect to any configured WiFi network (e.g., you changed your router password or moved to a new house):
-1.  **Wait**: After powering on, wait about 90 seconds. The remote still goes to sleep when idle, so press the knob now and then to keep it awake while you set it up.
+1.  **Wait**: After powering on, wait about 90 seconds. A new remote with no Wi-Fi saved shows `WIFI SETUP` right away instead, and stays awake for 10 minutes. The remote still goes to sleep when idle, so press the knob now and then to keep it awake while you set it up.
 2.  **Connect**: Look for WiFi named **"Harem Fallback Hotspot"** on your phone/laptop.
-3.  **Password**: Enter the password shown on the remote's screen (your `harem_ap_password`).
+3.  **Password**: Enter the password shown on the remote's screen. It is your `harem_ap_password`, or a random one if you used the install page.
 4.  **Configure**: A portal should pop up automatically (or go to `192.168.4.1`).
 5.  **Select**: Click your new WiFi network and enter the password. The device saves it and connects.
 

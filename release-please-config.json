@@ -8,7 +8,7 @@
       "extra-files": [
         {
           "type": "generic",
-          "path": "remote_controller.yaml"
+          "path": "harem_base.yaml"
         }
       ]
     }
