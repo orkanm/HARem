@@ -43,11 +43,10 @@ All menu logic, dimming control, and screen updates are securely handled by the 
 3. Click **Create Automation**.
 4. Use the dropdowns to select the Helpers you created in Step 1.
 5. Click **Save**.
-```
 
 ## How to use
 1.  **Start**: Ensure `input_text.harem_menu_path` is set to `ROOT`.
 2.  **Navigate**: Rotate to scroll through Rooms.
 3.  **Enter**: Click to enter a Room (lists devices in that Area).
-4.  **Control**: Click to toggle a device.
-5.  **Exit**: Long Press (>0.3s) the knob to go back to the Room list.
+4.  **Control**: Click to toggle a device. To unlock a lock, click again within 5 seconds when `Unlock?` appears.
+5.  **Exit**: Long Press the knob (0.8s to 3.5s, then release) to go back to the Room list.

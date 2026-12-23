@@ -4,11 +4,20 @@ All notable changes to the HARem project will be documented in this file.
 
 ## [Unreleased]
 
-Update both the firmware and the Home Assistant blueprint; the fixes below span the two.
+Update both the firmware and the Home Assistant blueprint; the changes below span the two.
+
+### Added
+- **Unlock confirmation**: Clicking a locked lock now shows `Unlock <name>?` and only a second click unlocks it. The prompt closes after 5 seconds, on turning the knob, or on a long press. Double clicks and old prompts are ignored. Locking still takes one click.
+
+### Changed
+- **Blueprint cleanup**: The room and device lists are each defined once and reused, with no change in behavior.
+- **Docs**: Corrected click, hold, feedback, standby, sleep and hotspot timings to match the code.
 
 ### Fixed
 - **Guest PIN bypass**: Cancelling "Change PIN" with a long press left the flow half-finished, so the next person could set a new PIN without knowing the old one. Every way out of the PIN screen (long press, 4s settings hold, hotspot screen, screen standby) now resets it.
 - **PIN guessing**: Five wrong PINs (guest unlock or verify-old) lock PIN entry for 60 seconds and show `TOO MANY TRIES`. The count survives deep sleep. After a lockout, each further wrong PIN locks again until the correct one is entered.
+- **Failed updates**: If a Wi-Fi update fails or its connection drops, the remote shows `Update failed` and works again instead of ignoring all input until a restart.
+- **Hotspot password**: The `WIFI FAILED!` screen shows the password you configured (`harem_ap_password`) instead of a fixed one, which was also printed in the docs.
 - **Locks and covers**: Clicking them now locks/unlocks or opens/closes. Starting to move counts as success, with a longer wait (15s locks, 30s covers) before `Failed!`.
 - **Stuck LOCK**: Press & Twist on an item that can't be adjusted, or in an empty room, now shows `Not Supported !` for 1.5s and releases LOCK. A long press also releases it.
 - **Old state after waking**: The remote now sends `wake` instead of `refresh` when it wakes, and the blueprint recomputes the item's status. `refresh` still keeps the last status right after dimming.
