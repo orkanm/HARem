@@ -1113,10 +1113,38 @@ display:
         id(control_mode) = false;
         it.fill(id(my_color_black));
         it.print(64, 0, id(font_header), id(my_color_white), TextAlign::TOP_CENTER, "WIFI FAILED!");
-        it.print(64, 16, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Connect to Hotspot:");
-        it.print(64, 28, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Harem Fallback Hotspot");
-        it.print(64, 40, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Pass: 4jNJPSLAfajjdHh3");
-        it.print(64, 52, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "IP: 192.168.4.1");
+        // Ask the WiFi component, so the screen always shows the configured password
+        std::string ap_pass = id(wifi_component).get_ap().get_password().str();
+        std::string pass_line = ap_pass.empty() ? "No password" : "Pass: " + ap_pass;
+        auto width_of = [&](const std::string &t, font::Font *f) {
+          int x1, y1, w, h;
+          it.get_text_bounds(0, 0, t.c_str(), f, TextAlign::TOP_LEFT, &x1, &y1, &w, &h);
+          return w;
+        };
+        if (width_of(pass_line, id(font_small)) <= 126) {
+          it.print(64, 16, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Connect to Hotspot:");
+          it.print(64, 28, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "Harem Fallback Hotspot");
+          it.print(64, 40, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, pass_line.c_str());
+        } else {
+          // Long password: wrap over up to 3 lines, and alternate pages if it needs more
+          std::vector<std::string> lines;
+          std::string line;
+          for (char c : ap_pass) {
+            if (!line.empty() && width_of(line + c, id(font_small)) > 126) {
+              lines.push_back(line);
+              line.clear();
+            }
+            line += c;
+          }
+          lines.push_back(line);
+          size_t pages = (lines.size() + 2) / 3;
+          size_t first = ((millis() / 4000) % pages) * 3;
+          it.print(64, 13, id(font_tiny), id(my_color_white), TextAlign::TOP_CENTER, "Harem Fallback Hotspot");
+          for (size_t i = 0; i < 3 && first + i < lines.size(); i++) {
+            it.print(0, 23 + i * 10, id(font_small), id(my_color_white), TextAlign::TOP_LEFT, lines[first + i].c_str());
+          }
+        }
+        it.print(64, 53, id(font_small), id(my_color_white), TextAlign::TOP_CENTER, "IP: 192.168.4.1");
         return; 
       } 
       
