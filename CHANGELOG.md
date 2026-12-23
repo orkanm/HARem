@@ -2,6 +2,20 @@
 
 All notable changes to the HARem project will be documented in this file.
 
+## [Unreleased]
+
+Update both the firmware and the Home Assistant blueprint; the fixes below span the two.
+
+### Fixed
+- **Guest PIN bypass**: Cancelling "Change PIN" with a long press left the flow half-finished, so the next person could set a new PIN without knowing the old one. Every way out of the PIN screen (long press, 4s settings hold, hotspot screen, screen standby) now resets it.
+- **PIN guessing**: Five wrong PINs (guest unlock or verify-old) lock PIN entry for 60 seconds and show `TOO MANY TRIES`. The count survives deep sleep. After a lockout, each further wrong PIN locks again until the correct one is entered.
+- **Locks and covers**: Clicking them now locks/unlocks or opens/closes. Starting to move counts as success, with a longer wait (15s locks, 30s covers) before `Failed!`.
+- **Stuck LOCK**: Press & Twist on an item that can't be adjusted, or in an empty room, now shows `Not Supported !` for 1.5s and releases LOCK. A long press also releases it.
+- **Old state after waking**: The remote now sends `wake` instead of `refresh` when it wakes, and the blueprint recomputes the item's status. `refresh` still keeps the last status right after dimming.
+- **Scrollbar size**: `menu_total` is set from the list being shown, including after entering or leaving a room, toggling Guest Mode, and for empty lists. Going back in Guest Mode returns to the right room.
+- **Color temperature while dimming**: Uses `color_temp_kelvin` instead of the removed `color_temp`.
+- **Hotspot screen battery drain**: Pressing the knob on `WIFI FAILED!` no longer stops the sleep timer for good. Turning the knob during an OTA update no longer restarts it.
+
 ## [v0.7.2] - 2026-07-31
 
 ### Added
