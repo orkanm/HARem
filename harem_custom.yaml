@@ -1,0 +1,16 @@
+# HARem - the base for "Take control" in ESPHome Device Builder
+#
+# Device Builder loads this file from GitHub into the configuration it creates, which
+# adds the name, your Wi-Fi and an API key. Keep "Enable encryption" ticked there.
+# This file is public, so it must hold no Wi-Fi details, keys or passwords.
+#
+# Unlike harem_public.yaml, updates come from Device Builder and not from the install
+# page, which would replace your changes with the public build.
+
+packages:
+  base: !include harem_base.yaml
+  hotspot: !include harem_hotspot.yaml
+
+ota:
+  - id: !extend harem_ota
+    encryption: # Uploads need the API key

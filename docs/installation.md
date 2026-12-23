@@ -2,13 +2,15 @@
 
 Most people don't need this guide: the [install page](https://orkanm.github.io/HARem/) puts HARem on the remote from your browser.
 
-Follow it to compile your own build, for example to change the firmware or to store more than one Wi-Fi network.
+Follow it to compile your own build, for example to change the firmware or to store more than one Wi-Fi network. If you use ESPHome Device Builder in Home Assistant, you can [take control](#esphome-device-builder) of an installed remote instead.
 
 | File | Use |
 | :--- | :--- |
 | `remote_controller.yaml` | Your own build. Takes Wi-Fi and passwords from `secrets.yaml`. |
 | `harem_public.yaml` | The build on the install page. Contains no secrets. |
-| `harem_base.yaml` | The remote itself, shared by both. Make your changes here. |
+| `harem_custom.yaml` | The base for **Take control** in ESPHome Device Builder. Contains no secrets. |
+| `harem_hotspot.yaml` | The random hotspot password, for the two builds without secrets. |
+| `harem_base.yaml` | The remote itself, shared by all. Make your changes here. |
 
 ## Prerequisites
 
@@ -90,6 +92,19 @@ esphome run remote_controller.yaml
 
 Then set up Home Assistant with the [Setup Guide](generic_menu_setup.md).
 
+## ESPHome Device Builder
+
+A remote installed from the install page appears in ESPHome Device Builder as discovered. **Take control** creates a small configuration there that loads HARem from GitHub, so you can add your own changes to it.
+
+1. If the remote runs v0.8.0, install the **Firmware** update in Home Assistant first. Taking control doesn't work well with that version.
+2. Check that `wifi_ssid` and `wifi_password` are in Device Builder's secrets.
+3. Choose **Take control** and keep **Enable encryption** ticked. The build needs its key.
+4. Install the first build over USB. The version from the install page doesn't accept wireless uploads. Later builds can be installed wirelessly while the remote is awake.
+
+The remote then has the key from Device Builder, and Home Assistant normally picks it up by itself. If it asks for a key, copy the one under `api:` in the new configuration.
+
+From then on, updates come from Device Builder and the **Firmware** update in Home Assistant is gone. To go back, install from the [install page](https://orkanm.github.io/HARem/) again.
+
 ## Updating
 
 The firmware and the Home Assistant Blueprint work together, so update both.
@@ -124,6 +139,8 @@ If you copied the file by hand:
 - **Missing `python3-venv`**: If you get an error about `ensurepip`, run `sudo apt install python3-venv`.
 - **Invalid API Key**: Ensure the `harem_api_key` in `secrets.yaml` is a valid base64 string.
 - **Remote not found for a wireless update**: It is probably asleep. Press the knob, then try again.
+- **Home Assistant asks for an encryption key after you erased the remote**: Restart Home Assistant, wake the remote and add it again. The old discovery can still expect the previous key.
+- **`does not exist in repository` in Device Builder**: It is using an older copy of this repository. It checks for a new one once a day.
 - **Port Permission**: If you cannot flash, you may need to add your user to the `dialout` group:
   ```bash
   sudo usermod -a -G dialout $USER

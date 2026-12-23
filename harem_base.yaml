@@ -1,9 +1,10 @@
 # HARem - Home Assistant Remote Controller
 # Maintained by Orkan Murat Celik
 #
-# Everything both builds share. Don't compile this file directly:
+# Everything the builds share. Don't compile this file directly:
 #   remote_controller.yaml  your own build, with the Wi-Fi and passwords from secrets.yaml
 #   harem_public.yaml       the build on the install page. It is public, so it holds no secrets
+#   harem_custom.yaml       the base for "Take control" in ESPHome Device Builder. Also public
 # Never put a password or a "!secret" in this file.
 
 substitutions:
@@ -57,6 +58,10 @@ esp32:
   board: esp32-c3-devkitm-1
   framework:
     type: esp-idf
+
+# What "Take control" in ESPHome Device Builder loads
+dashboard_import:
+  package_import_url: github://orkanm/HARem/harem_custom.yaml@main
 
 # Enable Improv via Serial for easy provisioning
 improv_serial:
