@@ -47,23 +47,25 @@ sequenceDiagram
 
 ### 3. Navigation Controls
 *   **Rotate**: Scroll Up/Down.
-*   **Click**: Enter Room / Toggle Device. (Short Click: 10ms - 300ms)
-*   **Long Press (301ms+)**: Back to previous menu. (No dead zone)
+*   **Click**: Enter Room / Toggle Device. (Short Click: under 0.8s) Unlocking a lock asks first: click again within 5s to confirm.
+*   **Long Press (0.8s - 3.5s, then release)**: Back to previous menu.
+*   **Hold (4s)**: Open or close the local Settings menu.
 
 ### 4. Smart Power Management
-*   **Standby Mode**: Display turns off after 60s of inactivity to prevent burn-in.
+*   **Standby Mode**: Display turns off after 60s of inactivity by default (adjustable, 10-300s) to prevent burn-in. After a power-on or reset the first timeout is 70s.
+*   **Deep Sleep**: After another 60s by default (adjustable, 10-300s), a 5s countdown is shown and the remote goes to sleep.
 *   **Wake-on-Click**: First click only wakes the device (no accidental actions).
 
 ### 5. Action Feedback
 *   **Instant Feedback**: "Turning On..." / "Turning Off..." overlay appears immediately on click.
-*   **Timeout Logic**: If device state doesn't change in 10s, displays "Failed!".
+*   **Timeout Logic**: If the device state doesn't change in 5s (15s for locks, 30s for covers), displays "Failed!" for 2s.
 *   **Auto-Dismiss**: Overlay vanishes instantly when the new state is confirmed by Home Assistant.
 
 ### 6. Local Settings Menu
-*   **Access**: Long press knob (>1.5s).
+*   **Access**: Hold the knob for 4s.
 *   **Controls**: Rotate to Navigate, Click to Edit/Save.
 *   **Features**:
-    *   **Brightness**: Adjust OLED contrast (0-100%).
+    *   **Brightness**: Adjust OLED contrast (10-100%).
     *   **Standby**: Adjust timeout (10-300s).
     *   **Sleep**: Adjust sleep timeout (10-300s).
     *   **Animations**: Toggle smooth UI progress bar animations (ON/OFF).
@@ -73,7 +75,7 @@ sequenceDiagram
 
 ### 7. Emergency Hotspot (Changing WiFi)
 If the remote cannot connect to any configured WiFi network (e.g., you changed your router password or moved to a new house):
-1.  **Wait**: After powering on, wait 60 seconds.
+1.  **Wait**: After powering on, wait about 90 seconds. The remote still goes to sleep when idle, so press the knob now and then to keep it awake while you set it up.
 2.  **Connect**: Look for WiFi named **"Harem Fallback Hotspot"** on your phone/laptop.
 3.  **Password**: Enter the password shown on the remote's screen (your `harem_ap_password`).
 4.  **Configure**: A portal should pop up automatically (or go to `192.168.4.1`).
@@ -155,5 +157,5 @@ The firmware handles hardware debouncing, display rendering, and event transmiss
 *   **Fix**: Rotate the knob once to force an update.
 
 ### "Long press triggers click"
-*   **Cause**: You released the button too fast (in the dead zone between 350ms-600ms).
-*   **Fix**: Hold the button clearly for >0.6s until you see the action happen.
+*   **Cause**: You released the button before 0.8s, which counts as a click.
+*   **Fix**: Hold the button for 1-3 seconds, then release. The action happens on release.

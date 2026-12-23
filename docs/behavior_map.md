@@ -24,7 +24,9 @@ stateDiagram-v2
     
     state NormalOperation {
         [*] --> IdleTimerRunning
-        IdleTimerRunning --> SleepCountdown : Wait (Standby Duration)
+        IdleTimerRunning --> ScreenOff : Wait (Standby Duration, default 60s)
+        ScreenOff --> SleepCountdown : Wait (Sleep Timer, default 60s)
+        ScreenOff --> IdleTimerRunning : Any Input
         SleepCountdown --> DeepSleepPrep : Wait 5s
         SleepCountdown --> IdleTimerRunning : Any Input
     }
@@ -56,7 +58,8 @@ flowchart TD
     HoldCheck -->|"< 10ms"| Debounce(Ignore: Debounce)
     HoldCheck -->|"10ms - 800ms"| ShortClick(Short Click)
     HoldCheck -->|"800ms - 3.5s"| LongClick(Long Click)
-    HoldCheck -->|"> 4s"| SettingsHold(Auto-Enter Settings)
+    HoldCheck -->|"3.5s - 4s"| NoAction(Ignored)
+    HoldCheck -->|"4s (while held)"| SettingsHold(Open/Close Settings)
     
     ShortClick --> ModeCheck{Current Mode?}
     ModeCheck -->|Control Mode| ExitControl[Exit Control Mode]
@@ -107,7 +110,8 @@ stateDiagram-v2
 **Interaction Rules**:
 1. **Bulk Room Power**: Executing Press & Twist on the `ROOT` menu sends `rotate_cw_hold` or `rotate_ccw_hold` to Home Assistant, prompting `Turn ON Room?` or `Turn OFF Room?`.
 2. **Prompt Click Confirmation**: Short-clicking while a confirmation prompt (ending with `?`) is displayed fires `action: click`, triggering Home Assistant to execute the bulk power service across all included entities.
-3. **Hotspot & OTA Guarding**: While the `WIFI FAILED!` hotspot overlay or `UPDATING...` OTA screen is active, all encoder rotations and button events are blocked locally to prevent background state drift. On the hotspot screen they still restart the idle timer, so the remote can go to sleep; during OTA the idle timer stays stopped.
+3. **Unlock Confirmation**: Clicking a locked lock shows `Unlock <name>?`. A second click unlocks it, but only 0.7s to 5s after the prompt appeared, so a double click or switch bounce can't. Turning the knob, a long press or waiting 5s cancels. The prompt is ignored if it is old, or if the menu position or the lock has changed since. Locking takes one click.
+4. **Hotspot & OTA Guarding**: While the `WIFI FAILED!` hotspot overlay or `UPDATING...` OTA screen is active, all encoder rotations and button events are blocked locally to prevent background state drift. On the hotspot screen they still restart the idle timer, so the remote can go to sleep; during OTA the idle timer stays stopped.
 
 ---
 
@@ -117,7 +121,7 @@ The settings menu is 100% locally rendered, decoupling critical device config fr
 
 ```mermaid
 flowchart LR
-    Enter[Hold >4s] --> Nav[Scroll Settings 0-10]
+    Enter[Hold 4s] --> Nav[Scroll Settings 0-10]
     Nav -->|Rotate| Nav
     Nav -->|Short Click| Eval[Evaluate Selection]
     
@@ -127,16 +131,8 @@ flowchart LR
     EditExit --> Nav
     
     Eval -->|Index 4, 5, 6, 7| Action[Toggle Guest / LeftHand / ChangePIN / WiFi Rescan]
+    Eval -->|Index 8| Info[IP address: no action]
     Eval -->|Index 10| Exit[Exit Settings]
-```
-    
-    Eval -->|Index = 4 (Guest)| ToggleGuest[Toggle Guest]
-    ToggleGuest -->|If ON| PINFlow
-    ToggleGuest -->|If OFF| SendToggle[Send 'toggle_guest']
-    
-    Eval -->|Index = 6| PINFlow[Enter PIN Flow]
-    Eval -->|Index = 7| Rescan[Rescan WiFi]
-    Eval -->|Index = 9| Exit[Exit Settings]
 ```
 
 ### Editable Variables
@@ -173,7 +169,7 @@ flowchart TD
     Input3 --> Check2{Matches Temp PIN?}
     
     Check2 -->|No| Error2[Show 'NO MATCH']
-    Error2 --> Stage2
+    Error2 --> Input3
     
     Check2 -->|Yes| Success[Show 'PIN SAVED']
     Success --> SaveToMemory[Write Flash]
@@ -196,7 +192,8 @@ flowchart TD
 * `on_begin`: Idle timer is completely stopped, locking the screen `ON`.
 * `on_progress`: Renders a custom full-screen progress bar (`ota_progress`).
 * `on_end`: Shows "REBOOTING..." and reboots cleanly.
+* `on_error`: If the update fails or the connection drops, shows "Update failed" for 3 seconds, unblocks the input and restarts the idle timer.
 
 ### Network Fallback
-* If Wi-Fi drops, the ESP32 waits 3 minutes (`180s`). If connection isn't restored, it reboots.
-* If it cannot connect to any configured Wi-Fi network, it falls back to AP (Captive Portal) Mode. The UI immediately detects this and draws a full-screen alert showing the Hotspot Name, Password, and IP for emergency provisioning.
+* If Wi-Fi drops, the remote logs a message after 3 minutes (`180s`). ESPHome itself restarts the device after 15 minutes without a connection (its default), but the remote is normally asleep by then.
+* If it cannot connect to any configured Wi-Fi network for about 90 seconds, it falls back to AP (Captive Portal) Mode. The UI immediately detects this and draws a full-screen alert showing the Hotspot Name, the configured password (`harem_ap_password`), and IP for emergency provisioning. A long password wraps over several lines, switching pages every 4 seconds if needed.
