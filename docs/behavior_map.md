@@ -16,7 +16,7 @@ stateDiagram-v2
     state Boot {
         [*] --> WiFiConnect
         WiFiConnect --> APIConnect : Connects to Home Assistant
-        APIConnect --> StaleStateClear : Send 'refresh' to HA (First wake only)
+        APIConnect --> StaleStateClear : Send 'wake' to HA (First wake only)
         StaleStateClear --> NormalOperation
     }
     
@@ -44,7 +44,7 @@ stateDiagram-v2
    - All internal UI states (`settings_mode`, `control_mode`, `guest_pin_mode`, etc.) are reset to `false` to prevent the UI from getting stuck if it went to sleep mid-interaction.
 
 ### The "Stale State Clear"
-Because the remote connects to Home Assistant asynchronously after waking up, the controller checks `esp_sleep_get_wakeup_cause()`. If it woke from deep sleep, it sets `boot_clear_done = true` and sends a `refresh` event to Home Assistant to wipe out any leftover `line_5` or overlay dimming states from the previous session before rendering the UI.
+Because the remote connects to Home Assistant asynchronously after waking up, the controller checks `esp_sleep_get_wakeup_cause()`. If it woke from deep sleep, it sets `boot_clear_done = true` and sends a `wake` event to Home Assistant to wipe out any leftover `line_5` or overlay dimming states from the previous session and recompute the selected item's status before rendering the UI. Waking from standby (screen off) sends the same event. The separate `refresh` event, sent after dimming, keeps the status already shown.
 
 ---
 
@@ -93,9 +93,9 @@ stateDiagram-v2
         CheckLocation --> RoomList : ROOT Menu (Room List) ?
         RoomList --> SendBulkEvent : YES (Sends 'rotate_cw_hold' / 'rotate_ccw_hold')
         CheckLocation --> EntityList : In Room (Entity List) ?
-        EntityList --> IsDimmable : Status has '*' ?
+        EntityList --> IsDimmable : HA checks: light or media_player ?
         IsDimmable --> SendDimEvent : YES (Control Mode & Dim Overlay)
-        IsDimmable --> Reject : NO (Overlay 'Not Supported')
+        IsDimmable --> Reject : NO (HA shows 'Not Supported !' for 1.5s, then Control Mode ends)
     }
     
     SendBulkEvent --> PromptActive : HA sets Overlay ('Turn ON Room?')
@@ -107,7 +107,7 @@ stateDiagram-v2
 **Interaction Rules**:
 1. **Bulk Room Power**: Executing Press & Twist on the `ROOT` menu sends `rotate_cw_hold` or `rotate_ccw_hold` to Home Assistant, prompting `Turn ON Room?` or `Turn OFF Room?`.
 2. **Prompt Click Confirmation**: Short-clicking while a confirmation prompt (ending with `?`) is displayed fires `action: click`, triggering Home Assistant to execute the bulk power service across all included entities.
-3. **Hotspot & OTA Guarding**: While the `WIFI FAILED!` hotspot overlay or `UPDATING...` OTA screen is active, all encoder rotations and button events are blocked locally to prevent background state drift.
+3. **Hotspot & OTA Guarding**: While the `WIFI FAILED!` hotspot overlay or `UPDATING...` OTA screen is active, all encoder rotations and button events are blocked locally to prevent background state drift. On the hotspot screen they still restart the idle timer, so the remote can go to sleep; during OTA the idle timer stays stopped.
 
 ---
 
@@ -151,6 +151,9 @@ flowchart LR
 ## 5. Security: PIN Validation & Change Flow
 
 To prevent unauthorized users from leaving "Guest Mode", PIN validation is strictly enforced locally. 
+
+- **Leaving the PIN screen** (long press, 4s hold, hotspot screen, or standby) always resets the flow to the start.
+- **Lockout**: 5 wrong PINs, counted across guest unlock and verify-old, block PIN entry for 60s of awake time and show `TOO MANY TRIES`. The count is stored in flash, and a lockout interrupted by deep sleep starts over on wake. Afterwards each further wrong PIN locks again until the correct one is entered.
 
 ```mermaid
 flowchart TD
