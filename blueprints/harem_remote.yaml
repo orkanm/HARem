@@ -693,14 +693,7 @@ action:
           idx: "{{ states(idx_entity) | int }}"
           guest_ents: !input guest_included_entities
           menu_total_ent: !input menu_total
-          list_size_val: "{{ list_size }}"
           line_3_status_ent: !input line_3_status
-
-      - if: "{{ menu_total_ent != 'none' }}"
-        then:
-          - service: input_number.set_value
-            target: {entity_id: !input menu_total}
-            data: {value: "{{ list_size_val }}"}
 
       - if: "{{ path == 'ROOT' or path == '' }}"
         then:
@@ -720,6 +713,12 @@ action:
                 {% else %}
                    {{ areas() | sort | to_json }}
                 {% endif %}
+          # Scrollbar total = the list shown now (the path may have changed above)
+          - if: "{{ menu_total_ent != 'none' }}"
+            then:
+              - service: input_number.set_value
+                target: {entity_id: !input menu_total}
+                data: {value: "{{ list | length }}"}
           - if: "{{ list | length > 0 }}"
             then:
               - service: input_text.set_value
@@ -857,6 +856,12 @@ action:
                   {% endif %}
                 {% endfor %}
                 {{ ns.final | to_json }}
+          # Scrollbar total = the list shown now (the path may have changed above)
+          - if: "{{ menu_total_ent != 'none' }}"
+            then:
+              - service: input_number.set_value
+                target: {entity_id: !input menu_total}
+                data: {value: "{{ list | length }}"}
           - if: "{{ list | length > 0 }}"
             then:
               - service: input_text.set_value
