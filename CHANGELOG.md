@@ -2,7 +2,7 @@
 
 All notable changes to the HARem project will be documented in this file.
 
-## [Unreleased]
+## [v0.8.0] Upgrade notes and details
 
 > [!IMPORTANT]
 > Update **both** parts: install the firmware on the remote, and replace the blueprint file in Home Assistant and reload Automations. See [Updating](docs/installation.md#updating).
@@ -17,7 +17,8 @@ All notable changes to the HARem project will be documented in this file.
 
 ### Changed
 - **Blueprint cleanup**: The room and device lists are each defined once and reused, with no change in behavior.
-- **Version name**: The firmware reports `v0.7.2` instead of `v0.7.2-DEMO-MODE`. Demo Mode itself is still in the settings menu.
+- **Version name**: The firmware version no longer ends in `-DEMO-MODE`. Demo Mode itself is still in the settings menu.
+- **Releases**: Release Please now sets the version number, updates this changelog and publishes the firmware. See [Releasing](docs/releasing.md).
 - **Docs**: Reviewed against the code and the PCB design. Corrected timings, low-battery behavior, display power and charging circuit, and Python version. Added update steps, bulk control and Guest Mode setup, and the default PIN. Setup steps now live in one place.
 
 ### Fixed
