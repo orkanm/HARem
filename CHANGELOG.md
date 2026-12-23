@@ -2,6 +2,43 @@
 
 All notable changes to the HARem project will be documented in this file.
 
+## [0.8.0](https://github.com/orkanm/HARem/compare/v0.7.1...v0.8.0) (2026-12-23)
+
+
+### Features
+
+* Add Press & Twist bulk room power control with confirmation prompt ([c1046b3](https://github.com/orkanm/HARem/commit/c1046b384cd5738ffcc315173f52612422243c23))
+* Add Press & Twist bulk room power control with confirmation prompt ([b23fead](https://github.com/orkanm/HARem/commit/b23fead3b8f0b1b031251219860da8592391fe7c))
+* ask for confirmation before unlocking a lock ([5e626f6](https://github.com/orkanm/HARem/commit/5e626f608390a1fc0690a07e3578ee844ff0b566))
+* **blueprint:** add 5s inactivity timeout for device dimming/volume control overlays ([1580885](https://github.com/orkanm/HARem/commit/15808853eccb8e3bc7c540176b1c2d01268cb469))
+* **case:** Add updated FreeCAD design (v2.0) ([30a77e7](https://github.com/orkanm/HARem/commit/30a77e7a69b64c6c0c938a4ec50f40c90e693457))
+* install from the browser with no shared passwords ([abe394f](https://github.com/orkanm/HARem/commit/abe394f38094ddf7470fc9bec93281f268ac1bfa))
+* **remote:** implement standalone Demo Mode for offline demonstration ([9c10490](https://github.com/orkanm/HARem/commit/9c104907fda9bb61e29fccdaffa61d6734a223b9))
+* **remote:** implement standalone Demo Mode for offline demonstration ([4afe85b](https://github.com/orkanm/HARem/commit/4afe85bcd2731fb04148c614fa3a94b7226af279))
+* show a QR code for joining the setup hotspot ([ee4b771](https://github.com/orkanm/HARem/commit/ee4b7714393b999d78baf453a81f00d0cf4daaf4))
+
+
+### Bug Fixes
+
+* **blueprint:** dismiss active overlay on click without triggering navigation or toggles ([d18b5c2](https://github.com/orkanm/HARem/commit/d18b5c2fbf4b69e89ea411ccfc97cd1500139430))
+* **blueprint:** dismiss active overlay on long press without exiting room menu ([cf915ed](https://github.com/orkanm/HARem/commit/cf915ed935a43803ae4f231af58ba5169821cde9))
+* **blueprint:** preserve optimistic percentage status and fix false off fallback ([857e5d6](https://github.com/orkanm/HARem/commit/857e5d643908522b67f01e48929bb01950b13f0d))
+* **blueprint:** synchronize line 5 rendering on overlay dismissal ([7d27b6d](https://github.com/orkanm/HARem/commit/7d27b6db6b7f8e56fc4c68b6986acb2e09a4274f))
+* keep the sleep timer running after a press on the hotspot screen ([0d35ffa](https://github.com/orkanm/HARem/commit/0d35ffa7a09aee27ce6142db577331df63d3ac6e))
+* make clicks work on locks and covers ([4a4c47f](https://github.com/orkanm/HARem/commit/4a4c47f28f4116a2a044ad978687c9f9fad56854))
+* recover when a Wi-Fi update fails partway ([e3f42b3](https://github.com/orkanm/HARem/commit/e3f42b3b00a5c2cecb177431e117ce5df8704b7b))
+* release LOCK after press-and-twist on items that can't be adjusted ([7445f7b](https://github.com/orkanm/HARem/commit/7445f7b1ea540076f132a674374410269e140efe))
+* **remote:** add 5s timeout, long-press exit, and overlay control_mode sync for bulk room power mode ([844c260](https://github.com/orkanm/HARem/commit/844c26093a65ca6802979d2647b28d8e2a460438))
+* **remote:** add ON/OFF toggle support for dimmable light and speaker entities in Demo Mode ([07cb53c](https://github.com/orkanm/HARem/commit/07cb53c553573ec284ec48841d5e97e01475d380))
+* **remote:** fix bulk room power control event sending and confirmation click ([#42](https://github.com/orkanm/HARem/issues/42)) ([fdb8631](https://github.com/orkanm/HARem/commit/fdb863105128e6bd4ab8b419d7165d0f6efc73e8))
+* **remote:** prevent settings/menu changes behind wifi failed overlay ([#42](https://github.com/orkanm/HARem/issues/42)) ([6bb2371](https://github.com/orkanm/HARem/commit/6bb237171f16e8002256e4f8053dd9bed509b033))
+* reset the PIN flow on every exit and lock out repeated wrong PINs ([4c89d2e](https://github.com/orkanm/HARem/commit/4c89d2e4f2100287aae2a2cc118e21c4b4d00e8e))
+* restore the right room when going back in Guest Mode ([ebe69cc](https://github.com/orkanm/HARem/commit/ebe69ccd4062fe7e88458c26409c4593a482a596))
+* show current on/off state after waking ([3b06f6f](https://github.com/orkanm/HARem/commit/3b06f6f6bb76e7a49cfcdd27a57f46ea32e382cd))
+* show the configured hotspot password instead of a fixed one ([97cb6d3](https://github.com/orkanm/HARem/commit/97cb6d3b77c093b3b35f540b5c56768f8760a0e9))
+* size the scrollbar from the list being shown ([fdb2113](https://github.com/orkanm/HARem/commit/fdb2113b13833e9ed823bc418483bb63eb798ebf))
+* use color_temp_kelvin when dimming ([8d2e680](https://github.com/orkanm/HARem/commit/8d2e68044a8f46b0227bd2eba2e8784410f085b1))
+
 ## [v0.8.0] Upgrade notes and details
 
 > [!IMPORTANT]
