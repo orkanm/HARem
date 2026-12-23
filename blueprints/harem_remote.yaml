@@ -5,7 +5,7 @@ blueprint:
   input:
     menu_path:
       name: Menu Path Helper
-      description: "input_text to store current location (ROOT or Area Name)"
+      description: "input_text to store current location (ROOT or an area ID)"
       selector:
         entity:
           domain: input_text
@@ -17,7 +17,7 @@ blueprint:
           domain: input_number
     menu_total:
       name: Menu Total Helper (Optional)
-      description: "input_number to store total items. Required for the main screen scrollbar."
+      description: "input_number to store total items. Required for a correctly sized scrollbar on the main screen."
       default: none
       selector:
         entity:
@@ -59,7 +59,7 @@ blueprint:
           domain: input_text
     guest_mode_switch:
       name: Guest Mode Switch
-      description: "input_boolean to track Guest Mode"
+      description: "input_boolean to track Guest Mode. Required for Guest Mode."
       default: none
       selector:
         entity:
@@ -73,7 +73,7 @@ blueprint:
           multiple: true
     bulk_included_entities:
       name: "[Bulk Control] Included Entities"
-      description: "Select ALL entities that should be affected by bulk room power control (press and twist on a room in ROOT menu)."
+      description: "Select ALL entities that should be affected by bulk room power control (press and twist on a room in ROOT menu). Locks and covers are not affected."
       default: []
       selector:
         entity:

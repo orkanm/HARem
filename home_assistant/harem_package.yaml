@@ -1,6 +1,7 @@
 # HARem: Home Assistant Remote - One-Click Package
 # Drop this file into your 'packages' folder in Home Assistant.
-# Ensure you have 'packages: !include_dir_named packages' in your configuration.yaml
+# Ensure your configuration.yaml has, under 'homeassistant:', the line 'packages: !include_dir_named packages'
+# This creates the helpers only. Also create an automation from blueprints/harem_remote.yaml.
 
 input_text:
   harem_menu_path:
