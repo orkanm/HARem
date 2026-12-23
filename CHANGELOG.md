@@ -17,11 +17,13 @@ All notable changes to the HARem project will be documented in this file.
 
 ### Changed
 - **Blueprint cleanup**: The room and device lists are each defined once and reused, with no change in behavior.
+- **Version name**: The firmware reports `v0.7.2` instead of `v0.7.2-DEMO-MODE`. Demo Mode itself is still in the settings menu.
 - **Docs**: Reviewed against the code and the PCB design. Corrected timings, low-battery behavior, display power and charging circuit, and Python version. Added update steps, bulk control and Guest Mode setup, and the default PIN. Setup steps now live in one place.
 
 ### Fixed
 - **Guest PIN bypass**: Cancelling "Change PIN" with a long press left the flow half-finished, so the next person could set a new PIN without knowing the old one. Every way out of the PIN screen (long press, 4s settings hold, hotspot screen, screen standby) now resets it.
 - **PIN guessing**: Five wrong PINs (guest unlock or verify-old) lock PIN entry for 60 seconds and show `TOO MANY TRIES`. The count survives deep sleep. After a lockout, each further wrong PIN locks again until the correct one is entered.
+- **Release build**: Tagged builds failed because of a misplaced option, and the firmware file was looked for in the wrong folder. A missing file now fails the build instead of passing unnoticed.
 - **Failed updates**: If a Wi-Fi update fails or its connection drops, the remote shows `Update failed` and works again instead of ignoring all input until a restart.
 - **Hotspot password**: The `WIFI FAILED!` screen shows the password you configured (`harem_ap_password`) instead of a fixed one, which was also printed in the docs.
 - **Locks and covers**: Clicking them now locks/unlocks or opens/closes. Starting to move counts as success, with a longer wait (15s locks, 30s covers) before `Failed!`.
